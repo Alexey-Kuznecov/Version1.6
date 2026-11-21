@@ -350,10 +350,10 @@
 
 
                         <!--  Угол между scrollbar  -->
-                        <Border
+                        <!--<Border
                             Grid.Row="1"
                             Grid.Column="1"
-                            Background="{DynamicResource UcSurfaceTertiaryBrush}" />
+                            Background="{DynamicResource UcSurfaceTertiaryBrush}" />-->
 
                     </Grid>
 

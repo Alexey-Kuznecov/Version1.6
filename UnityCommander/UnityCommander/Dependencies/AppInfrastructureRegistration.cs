@@ -70,6 +70,7 @@ namespace UnityCommander.Dependencies
             registry.RegisterSingleton<ISessionAggregator, SessionAggregator>();
             registry.RegisterSingleton<ISessionBuilder, SessionBuilder>();
             registry.RegisterSingleton<SessionStateValidator>();
+            registry.RegisterSingleton<SessionWorkspaceInitializer>();
 
             // Управление панелями: создание, жизненный цикл и управление UI-панелями
             registry.RegisterSingleton<IPanelService, PanelService>();

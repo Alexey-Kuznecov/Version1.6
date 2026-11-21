@@ -20,26 +20,34 @@ public sealed class PreviewService : IPreviewService
         if (request == null)
             throw new ArgumentNullException(nameof(request));
 
-        var providers = _registry.Providers;
-
-        foreach (var provider in providers)
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            var providers = _registry.Providers;
 
-            var supported = await provider
-                .CanPreviewAsync(request, cancellationToken)
-                .ConfigureAwait(false);
+            foreach (var provider in providers)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
 
-            if (!supported)
-                continue;
+                var supported = await provider
+                    .CanPreviewAsync(request, cancellationToken)
+                    .ConfigureAwait(false);
 
-            cancellationToken.ThrowIfCancellationRequested();
+                if (!supported)
+                    continue;
 
-            return await provider
-                .CreatePreviewAsync(request, cancellationToken)
-                .ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+
+                return await provider
+                    .CreatePreviewAsync(request, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            return null;
         }
-
-        return null;
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Штатная отмена Preview.
+            return null;
+        }
     }
 }

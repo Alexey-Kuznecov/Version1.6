@@ -9,7 +9,6 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using UnityCommander.Abstractions;
 using UnityCommander.Notifications.Abstraction.Contracts;
 using UnityCommander.Services.Interfaces;
 using UnityCommander.Services.Interfaces.Docking;
@@ -21,7 +20,7 @@ namespace UnityCommander.Services.Docking
         private readonly DockingContext _context;
 
         private readonly IToolCatalogViewFactory _catalogFactory;
-        
+
         private readonly INotificationService _notificationService;
 
         public ToolDockingManager(
@@ -91,13 +90,13 @@ namespace UnityCommander.Services.Docking
         }
 
         private void ToolManager_AnchorableHiding(
-            object sender, 
+            object sender,
             AvalonDock.AnchorableHidingEventArgs e)
         {
         }
 
         private void ToolManager_AnchorableHidden(
-            object sender, 
+            object sender,
             AvalonDock.AnchorableHiddenEventArgs e)
         {
         }
@@ -109,7 +108,7 @@ namespace UnityCommander.Services.Docking
         }
 
         private void ToolManager_AnchorableClosed(
-            object sender, 
+            object sender,
             AvalonDock.AnchorableClosedEventArgs e)
         {
         }
@@ -181,13 +180,17 @@ namespace UnityCommander.Services.Docking
                 ? $"{descriptor.Id}:{Guid.NewGuid():N}"
                 : descriptor.Id;
 
+            var content = descriptor is IToolInstanceDescriptor instanceDescriptor
+                ? instanceDescriptor.Create(contentId)
+                : descriptor.Create();
+
             var tool = new LayoutAnchorable
             {
                 ContentId = contentId,
                 Title = descriptor.Title,
                 CanClose = false,
                 CanHide = true,
-                Content = descriptor.Create()
+                Content = content
             };
 
             targetPane.Children.Add(tool);

@@ -7,7 +7,7 @@
     <Grid ClipToBounds="True">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
+            <!--<RowDefinition Height="Auto" />-->
         </Grid.RowDefinitions>
 
         <!--  Image viewport  -->
@@ -17,7 +17,7 @@
             Source="{Binding Source}" />
 
         <!--  Image toolbar  -->
-        <Border
+        <!--<Border
             Grid.Row="1"
             Padding="8,5"
             Background="{DynamicResource UcPanelBackgroundBrush}">
@@ -63,6 +63,6 @@
                     ToolTip="Actual size" />
 
             </StackPanel>
-        </Border>
+        </Border>-->
     </Grid>
 </UserControl>

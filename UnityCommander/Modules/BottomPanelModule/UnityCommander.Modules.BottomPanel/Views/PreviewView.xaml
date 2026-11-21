@@ -9,37 +9,24 @@
 
     <Grid>
         <Grid.RowDefinitions>
-            <!--<RowDefinition Height="Auto" />-->
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <!--<RowDefinition Height="Auto" />-->
         </Grid.RowDefinitions>
 
-        <!--  File information  -->
-        <!--<Border Grid.Row="0" Padding="8">
+        <!--  Preview toolbar  -->
+        <DockPanel Grid.Row="0">
 
-            <DockPanel>
-                <TextBlock
-                    FontWeight="SemiBold"
-                    Foreground="{DynamicResource UcForegroundSecondaryBrush}"
-                    Text="{Binding FileName}" />
+            <ComboBox
+                MinWidth="160"
+                ItemContainerStyle="{DynamicResource UcComboBoxItemStyle}"
+                ItemsSource="{Binding PreviewModes}"
+                SelectedItem="{Binding SelectedPreviewMode}"
+                Style="{DynamicResource UcComboBoxStyle}" />
 
-                <TextBlock
-                    Margin="10,0,0,0"
-                    Foreground="{DynamicResource UcForegroundSecondaryBrush}"
-                    Opacity="0.65"
-                    Text="{Binding Kind}" />
+        </DockPanel>
 
-                <TextBlock
-                    HorizontalAlignment="Right"
-                    Foreground="{DynamicResource UcForegroundSecondaryBrush}"
-                    Opacity="0.65"
-                    Text="{Binding Metadata.ContentType}" />
-            </DockPanel>
-
-        </Border>-->
-
-        <!--  Presenter content  -->
-        <Grid>
+        <!--  Preview content  -->
+        <Grid Grid.Row="1">
 
             <ContentControl Content="{Binding PresenterContent}" />
 
@@ -65,29 +52,5 @@
             </Border>
 
         </Grid>
-
-        <!--  Status  -->
-        <!--<DockPanel Grid.Row="2" Margin="8">
-
-            <TextBlock Foreground="Tomato" Text="{Binding ErrorMessage}" />
-
-            <TextBlock Margin="8,0,0,0" Text="Unsupported format">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                        <Setter Property="Foreground" Value="{DynamicResource UcForegroundSecondaryBrush}" />
-
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsUnsupported}" Value="True">
-                                <Setter Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
-
-        </DockPanel>-->
-
     </Grid>
-
 </UserControl>

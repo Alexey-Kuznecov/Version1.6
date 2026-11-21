@@ -3,6 +3,7 @@ using Prism.Ioc;
 using System.Collections.Generic;
 using UnityCommander.Preview;
 using UnityCommander.Preview.Abstraction;
+using UnityCommander.Preview.Abstraction.Interfaces;
 using UnityCommander.Preview.Providers;
 using UnityCommander.Preview.Providers.Images;
 using UnityCommander.Preview.Providers.Video;
@@ -23,12 +24,18 @@ namespace UnityCommander.Dependencies
             registry.RegisterSingleton<IPreviewProvider, ImagePreviewProvider>();
             registry.RegisterSingleton<IPreviewProvider, VideoPreviewProvider>();
             registry.RegisterSingleton<IPreviewProvider, FolderPreviewProvider>();
+            registry.RegisterSingleton<IPreviewProvider, FilePreviewProvider>();
+            registry.RegisterSingleton<IPreviewProvider, TextPreviewProvider>();
 
             // Built-in presenters
-            registry.RegisterSingleton<IPreviewPresenter, ImagePreviewPresenter>();
-            registry.RegisterSingleton<IPreviewPresenter, VideoPreviewPresenter>();
-            registry.RegisterSingleton<IPreviewPresenter, MediaElementVideoPreviewPresenter>();
-            registry.RegisterSingleton<IPreviewPresenter, FolderPreviewPresenter>();
+            registry.RegisterSingleton<IPreviewPresenter, StandardPreviewPresenter>();
+
+            // Content presenters
+            registry.RegisterSingleton<IPreviewContentPresenter, ImagePreviewContentPresenter>();
+            registry.RegisterSingleton<IPreviewContentPresenter, MediaElementVideoPreviewContentPresenter>();
+            registry.RegisterSingleton<IPreviewContentPresenter, TextPreviewContentPresenter>();
+            registry.RegisterSingleton<IPreviewContentPresenter, FolderPreviewContentPresenter>();
+            registry.RegisterSingleton<IPreviewContentPresenter, FilePreviewContentPresenter>();
 
             registry.RegisterSingleton<VideoEngine>();
         }

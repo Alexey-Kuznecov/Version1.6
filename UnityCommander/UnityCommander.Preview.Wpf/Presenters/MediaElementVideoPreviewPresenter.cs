@@ -1,17 +1,13 @@
 ﻿
-using UnityCommander.Preview.Abstraction;
+using UnityCommander.Preview.Abstraction.Interfaces;
 using UnityCommander.Preview.Abstraction.Models;
 using UnityCommander.Preview.Abstraction.Models.Content;
 using UnityCommander.Preview.Wpf.Views;
 
 namespace UnityCommander.Preview.Wpf.Presenters;
 
-public sealed class MediaElementVideoPreviewPresenter : IPreviewPresenter
+public sealed class MediaElementVideoPreviewContentPresenter : IPreviewContentPresenter
 {
-    public string Id => "core.video.mediaelement";
-
-    public int Priority => 101;
-
     public PreviewKind Kind => PreviewKind.Video;
 
     public object CreateView()
@@ -28,18 +24,22 @@ public sealed class MediaElementVideoPreviewPresenter : IPreviewPresenter
         return view;
     }
 
-    public void Present(object view, PreviewResult result)
+    public void Present(object view, PreviewContent content)
     {
         if (view is not MediaElementVideoPreviewView videoView ||
             videoView.DataContext is not MediaElementVideoPreviewViewModel viewModel)
         {
-            throw new ArgumentException("Invalid MediaElement video preview view.");
+            throw new ArgumentException(
+                "Invalid MediaElement video preview view.");
         }
 
-        if (result.Content is not VideoPreviewContent content)
-            throw new ArgumentException("Preview result does not contain video content.");
+        if (content is not VideoPreviewContent videoContent)
+        {
+            throw new ArgumentException(
+                "Preview content does not contain video content.");
+        }
 
-        viewModel.SetSource(content.Source);
+        viewModel.SetSource(videoContent.Source);
     }
 
     public void Clear(object view)

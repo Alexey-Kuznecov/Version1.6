@@ -1,0 +1,28 @@
+﻿<UserControl
+    x:Class="UnityCommander.Preview.Wpf.Views.TextPreviewView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid>
+        <ScrollViewer
+            Grid.Column="0"
+            HorizontalScrollBarVisibility="Auto"
+            Style="{DynamicResource UcScrollViewerStyle}"
+            VerticalScrollBarVisibility="Auto">
+
+            <TextBox
+                Padding="12"
+                AcceptsReturn="True"
+                AcceptsTab="True"
+                Background="Transparent"
+                BorderThickness="0"
+                FontFamily="Consolas"
+                FontSize="13"
+                Foreground="White"
+                IsReadOnly="True"
+                IsReadOnlyCaretVisible="True"
+                Text="{Binding Text, Mode=OneWay}"
+                TextWrapping="NoWrap" />
+        </ScrollViewer>
+    </Grid>
+</UserControl>

@@ -49,6 +49,8 @@ public sealed class ImagePreviewProvider : IPreviewProvider
         {
             var contentType = GetContentType(request.Extension);
 
+            var item = PreviewItemInfo.FromPath(request.Path);
+
             var metadata = new PreviewMetadata(
                 request.Name,
                 contentType,
@@ -59,6 +61,7 @@ public sealed class ImagePreviewProvider : IPreviewProvider
                 contentType);
 
             var result = new PreviewResult(
+                item,
                 content,
                 metadata,
                 PreviewCapabilities.Preview);

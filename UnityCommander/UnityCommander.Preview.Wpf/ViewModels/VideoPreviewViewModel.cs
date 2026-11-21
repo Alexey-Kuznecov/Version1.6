@@ -6,12 +6,11 @@ using System.Windows;
 using System.Windows.Input;
 using UnityCommander.Logging;
 using UnityCommander.Mvvm.Base;
-using UnityCommander.Preview.Abstraction.Interfaces;
 using UnityCommander.Preview.Wpf.Models;
 
 namespace UnityCommander.Preview.Wpf.ViewModels;
 
-public sealed class VideoPreviewViewModel : PropertiesChanged, IDisposable, IPreviewStateProvider
+public sealed class VideoPreviewViewModel : PropertiesChanged, IDisposable
 {
     private MediaPlayer? _mediaPlayer;
 
@@ -319,25 +318,25 @@ public sealed class VideoPreviewViewModel : PropertiesChanged, IDisposable, IPre
 
     public string StateId => "preview.video";
 
-    public object CaptureState()
-    {
-        return new VideoPreviewState
-        {
-            Volume = Volume,
-            IsMuted = IsMuted,
-            IsRepeatEnabled = IsRepeatEnabled
-        };
-    }
+    //public object CaptureState()
+    //{
+    //    return new VideoPreviewState
+    //    {
+    //        Volume = Volume,
+    //        IsMuted = IsMuted,
+    //        IsRepeatEnabled = IsRepeatEnabled
+    //    };
+    //}
 
-    public void RestoreState(string state)
-    {
-        var videoState = JsonSerializer.Deserialize<VideoPreviewState>(state);
+    //public void RestoreState(string state)
+    //{
+    //    var videoState = JsonSerializer.Deserialize<VideoPreviewState>(state);
 
-        if (videoState == null)
-            return;
+    //    if (videoState == null)
+    //        return;
 
-        Volume = videoState.Volume;
-        IsMuted = videoState.IsMuted;
-        IsRepeatEnabled = videoState.IsRepeatEnabled;
-    }
+    //    Volume = videoState.Volume;
+    //    IsMuted = videoState.IsMuted;
+    //    IsRepeatEnabled = videoState.IsRepeatEnabled;
+    //}
 }

@@ -41,15 +41,18 @@ public sealed class VideoPreviewProvider : IPreviewProvider
     {
         cancellationToken.ThrowIfCancellationRequested();
 
+        var item = PreviewItemInfo.FromPath(request.Path);
+
         var content = new VideoPreviewContent(
             new Uri(Path.GetFullPath(request.Path)));
 
         var metadata = new PreviewMetadata(
             request.Name,
             "video/*",
-            0);
+            item.Size);
 
         var result = new PreviewResult(
+            item,
             content,
             metadata,
             PreviewCapabilities.Preview);

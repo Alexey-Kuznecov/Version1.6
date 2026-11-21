@@ -1,8 +1,10 @@
 ﻿
 namespace UnityCommander.Preview.Abstraction.Interfaces
 {
-    public interface IPreviewStateProvider
+    public interface IToolStateProvider
     {
+        string ContentId { get; }
+
         string StateId { get; }
 
         object CaptureState();

@@ -52,21 +52,67 @@ namespace UnityCommander.Services.Bootstrap
         {
             var path = _layoutPath;
             _session = session;
-            if (!IsValidLayoutFile(path))
-            { 
-                CreateDefaultLayout(); 
-                return;
-            }
+            _session = session;
 
             try
             {
-                LoadInternal(CreateSerializer(), path);
+                if (!IsValidLayoutFile(_layoutPath))
+                {
+                    CreateDefaultLayout();
+                    return;
+                }
+
+                LoadInternal(CreateSerializer(), _layoutPath);
+
+                if (!IsLayoutSynchronizedWithSession())
+                {
+                    _logger.Warning(
+                        "Layout does not match session. Creating default layout.");
+
+                    CreateDefaultLayout();
+                }
             }
             catch (Exception ex)
             {
                 Debug.WriteLine("Layout load failed: " + ex);
-                File.Delete(path);
+
+                try
+                {
+                    var backupPath =
+                        $"{_layoutPath}.{DateTime.Now:yyyyMMddHHmmss}.corrupt";
+
+                    File.Move(_layoutPath, backupPath);
+                }
+                catch (Exception backupException)
+                {
+                    Debug.WriteLine(backupException);
+                }
+
+                CreateDefaultLayout();
             }
+        }
+
+        private bool IsLayoutSynchronizedWithSession()
+        {
+            var manager = _dockingService.GetDockingManager();
+
+            var expectedIds = _session.Panels
+                .SelectMany(panel => panel.Tabs)
+                .Select(tab => tab.TabId)
+                .ToHashSet();
+
+            var actualIds = manager.Layout
+                .Descendents()
+                .OfType<LayoutDocument>()
+                .Select(document =>
+                    Guid.TryParse(document.ContentId, out var id)
+                        ? (Guid?)id
+                        : null)
+                .Where(id => id.HasValue)
+                .Select(id => id.Value)
+                .ToHashSet();
+
+            return expectedIds.SetEquals(actualIds);
         }
 
         private void LoadInternal(XmlLayoutSerializer serializer, string path)
@@ -184,12 +230,26 @@ namespace UnityCommander.Services.Bootstrap
         public void Save()
         {
             var dock = _dockingService.GetDockingManager();
-            var serializer = new XmlLayoutSerializer(_dockingService.GetDockingManager());
 
-            using (var stream = new StreamWriter(_layoutPath))
+            var hasDocuments = dock.Layout
+                .Descendents()
+                .OfType<LayoutDocument>()
+                .Any(document =>
+                    Guid.TryParse(document.ContentId, out _));
+
+            if (!hasDocuments)
+                return;
+
+            var tempFile = _layoutPath + ".tmp";
+
+            var serializer = new XmlLayoutSerializer(dock);
+
+            using (var stream = new StreamWriter(tempFile))
             {
                 serializer.Serialize(stream);
             }
+
+            File.Move(tempFile, _layoutPath, true);
         }
     }
 }

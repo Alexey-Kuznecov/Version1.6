@@ -1,9 +1,6 @@
 ﻿
-using AvalonDock.Layout;
-using CommandSystem.Core.UndoRedo;
 using Prism.Commands;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using UnityCommander.Abstractions.History;
 using UnityCommander.CLI.History;
@@ -22,6 +19,8 @@ namespace UnityCommander.Services.Bootstrap
     public class AppInitializer
     {
         private AppSessionState _state;
+        private readonly ExtensionStateValidator _extensionStateValidator;
+        private readonly SessionWorkspaceInitializer _workspaceInitializer;
         private readonly ISessionService _session;
         private readonly ILayoutService _layout;
         private readonly IPanelService _panel;
@@ -55,10 +54,14 @@ namespace UnityCommander.Services.Bootstrap
             IUserFavoriteStore userFavoriteStore,
             ConsoleHistoryService consoleHistory,
             LoggerCreator logger, 
-            SessionStateValidator stateValidator, 
+            SessionStateValidator stateValidator,
+            SessionWorkspaceInitializer workspaceInitializer,
+            ExtensionStateValidator extensionStateValidator,
             IDiagnosticReportingService reporting) 
         {
             _reporting = reporting;
+            _workspaceInitializer = workspaceInitializer;
+            _extensionStateValidator = extensionStateValidator;
 
             _loggerCreator = logger;
             _stateValidator = stateValidator;
@@ -84,25 +87,31 @@ namespace UnityCommander.Services.Bootstrap
         }
 
         public DelegateCommand SavePanelStateCommand => new DelegateCommand(
-        () =>
-        {
-            _builder.Build(_state);   // 💥 СОБИРАЕМ
+            () =>
+            {
+                _builder.Build(_state);
 
-            _sessionAggregator.Capture(_state);
+                _sessionAggregator.Capture(_state);
 
-            _session.Save(_state);
+                // Не перезаписываем рабочую сессию пустым состоянием.
+                if (_state.Panels == null ||
+                    !_state.Panels.Any(panel =>
+                        panel.Tabs != null && panel.Tabs.Count > 0))
+                {
+                    return;
+                }
 
-            _layout.Save();
+                _session.Save(_state);
+                _layout.Save();
 
-            _toolDockingStore.Save();
+                _toolDockingStore.Save();
 
-            _consoleHistory.Save();
+                _consoleHistory.Save();
 
-            _favoriteStore.Save(_userFavorites.Paths);
+                _favoriteStore.Save(_userFavorites.Paths);
 
-            _userNavigation.Save(_navigationHistory.Paths);
-            
-        });
+                _userNavigation.Save(_navigationHistory.Paths);
+            });
 
         public void Initialize()
         {
@@ -133,6 +142,13 @@ namespace UnityCommander.Services.Bootstrap
                         () =>
                         {
                             _stateValidator.Validate(_state);
+                        });
+
+                    RunStartupStep(
+                        "Session.EnsureWorkspace",
+                        () =>
+                        {
+                            _workspaceInitializer.EnsureWorkspace(_state);
                         });
 
                     _logger.Info("AvalonDock init..");
@@ -172,6 +188,17 @@ namespace UnityCommander.Services.Bootstrap
                         });
 
                     _logger.Info("Tool layout loaded.");
+
+
+                    RunStartupStep(
+                      "ExtensionStates.Validate",
+                        () =>
+                        {
+                            _extensionStateValidator.Validate(
+                              _state.ExtensionStates,
+                              _toolDockingStore.GetLoadedContentIds());
+                        });
+                  
 
                     RunStartupStep(
                         "Session.Restore",

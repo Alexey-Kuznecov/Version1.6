@@ -1,10 +1,12 @@
 ﻿
-using AvalonDock;
 using AvalonDock.Core;
+using AvalonDock.Layout;
 using AvalonDock.Serializer.Xml;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using UnityCommander.Common;
 using UnityCommander.Services.Interfaces;
 using UnityCommander.Services.Interfaces.Docking;
@@ -32,6 +34,23 @@ namespace UnityCommander.Services.Docking
             _context = context;
             _toolRegistry = toolRegistry;
             _dockingHost = dockingHost;
+        }
+
+        public IEnumerable<string> GetLoadedContentIds()
+        {
+            var manager = _context.ToolManager;
+
+            if (manager?.Layout == null)
+                return Enumerable.Empty<string>();
+
+            return manager.Layout
+                .Descendents()
+                .OfType<LayoutAnchorable>()
+                .Where(tool =>
+                    !string.IsNullOrWhiteSpace(tool.ContentId) &&
+                    tool.Content != null)
+                .Select(tool => tool.ContentId)
+                .ToArray();
         }
 
         public void Load()
@@ -88,20 +107,16 @@ namespace UnityCommander.Services.Docking
         }
 
         private void OnLayoutItem(
-            object? sender,
-            LayoutSerializationCallbackEventArgs args)
+       object? sender,
+       LayoutSerializationCallbackEventArgs args)
         {
             var contentId = args.Model.ContentId;
 
             if (string.IsNullOrWhiteSpace(contentId))
                 return;
 
-            var descriptor = _toolRegistry.Get(contentId);
-
-            if (descriptor == null)
-            {
-                descriptor = _toolRegistry.FindByContentId(contentId);
-            }
+            var descriptor = _toolRegistry.Get(contentId)
+                ?? _toolRegistry.FindByContentId(contentId);
 
             if (descriptor == null)
             {
@@ -110,8 +125,10 @@ namespace UnityCommander.Services.Docking
 
                 return;
             }
-        
-            args.Content = descriptor.Create();
+
+            args.Content = descriptor is IToolInstanceDescriptor instanceDescriptor
+                ? instanceDescriptor.Create(contentId)
+                : descriptor.Create();
         }
     }
 }

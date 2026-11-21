@@ -1,5 +1,6 @@
 ﻿
 using UnityCommander.Preview.Abstraction;
+using UnityCommander.Preview.Abstraction.Interfaces;
 using UnityCommander.Preview.Abstraction.Models;
 
 namespace UnityCommander.Preview;
@@ -85,19 +86,28 @@ public sealed class PreviewRegistry : IPreviewRegistry
         {
             if (!string.IsNullOrWhiteSpace(result.PresenterId))
             {
-                if (_presenters.TryGetValue(result.PresenterId, out var registration) &&
-                    registration.Value.Kind == result.Content.Kind)
-                {
-                    return registration.Value;
-                }
+                if (!_presenters.TryGetValue(result.PresenterId, out var registration))
+                    return null;
 
-                return null;
+                var presenter = registration.Value;
+
+                if (presenter is IStandardPreviewPresenter standardPresenter)
+                    return standardPresenter.Supports(result.Content.Kind)
+                        ? standardPresenter
+                        : null;
+
+                return presenter.Kind == result.Content.Kind
+                    ? presenter
+                    : null;
             }
 
             return _presenters.Values
                 .Select(x => x.Value)
-                .Where(x => x.Kind == result.Content.Kind)
-                .OrderByDescending(x => x.Priority)
+                .Where(presenter =>
+                    presenter is IStandardPreviewPresenter standardPresenter
+                        ? standardPresenter.Supports(result.Content.Kind)
+                        : presenter.Kind == result.Content.Kind)
+                .OrderByDescending(presenter => presenter.Priority)
                 .FirstOrDefault();
         }
     }

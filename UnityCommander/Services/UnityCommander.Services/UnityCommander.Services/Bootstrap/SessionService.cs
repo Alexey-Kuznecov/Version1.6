@@ -1,5 +1,6 @@
 ﻿
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using UnityCommander.Common;
 using UnityCommander.Common.State;
@@ -33,11 +34,21 @@ namespace UnityCommander.Services.Bootstrap
 
         public void Save(AppSessionState state)
         {
-            if (state == null)
+            if (state?.Panels == null ||
+                !state.Panels.Any(panel =>
+                    panel.Tabs != null && panel.Tabs.Count > 0))
                 return;
 
             var json = JsonSerializer.Serialize(state);
-            File.WriteAllText(FileName, json);
+
+            var directory = Path.GetDirectoryName(FileName)!;
+            Directory.CreateDirectory(directory);
+
+            var tempFile = FileName + ".tmp";
+
+            File.WriteAllText(tempFile, json);
+
+            File.Move(tempFile, FileName, true);
         }
     }
 }

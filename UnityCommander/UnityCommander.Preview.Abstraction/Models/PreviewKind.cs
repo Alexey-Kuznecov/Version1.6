@@ -8,6 +8,6 @@ public enum PreviewKind
     Text,
     Document,
     Folder,
+    File,
     Custom
 }
-

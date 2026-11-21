@@ -1,16 +1,13 @@
 ﻿
-using UnityCommander.Preview.Abstraction;
+using UnityCommander.Preview.Abstraction.Interfaces;
 using UnityCommander.Preview.Abstraction.Models;
 using UnityCommander.Preview.Wpf.ViewModels;
 using UnityCommander.Preview.Wpf.Views;
 
 namespace UnityCommander.Preview.Wpf.Presenters;
-public sealed class FolderPreviewPresenter : IPreviewPresenter
+
+public sealed class FolderPreviewContentPresenter : IPreviewContentPresenter
 {
-    public string Id => "core.folder";
-
-    public int Priority => 100;
-
     public PreviewKind Kind => PreviewKind.Folder;
 
     public object CreateView()
@@ -21,7 +18,7 @@ public sealed class FolderPreviewPresenter : IPreviewPresenter
         };
     }
 
-    public void Present(object view, PreviewResult result)
+    public void Present(object view, PreviewContent content)
     {
         if (view is not FolderPreviewView folderView ||
             folderView.DataContext is not FolderPreviewViewModel viewModel)
@@ -31,14 +28,14 @@ public sealed class FolderPreviewPresenter : IPreviewPresenter
                 nameof(view));
         }
 
-        if (result.Content is not FolderPreviewContent content)
+        if (content is not FolderPreviewContent folderContent)
         {
             throw new ArgumentException(
-                "Preview result does not contain folder content.",
-                nameof(result));
+                "Preview content is not FolderPreviewContent.",
+                nameof(content));
         }
 
-        viewModel.SetFolder(content);
+        viewModel.SetFolder(folderContent);
     }
 
     public void Clear(object view)

@@ -1,5 +1,6 @@
-﻿using LibVLCSharp.Shared;
-using UnityCommander.Preview.Abstraction;
+﻿
+using LibVLCSharp.Shared;
+using UnityCommander.Preview.Abstraction.Interfaces;
 using UnityCommander.Preview.Abstraction.Models;
 using UnityCommander.Preview.Abstraction.Models.Content;
 using UnityCommander.Preview.Wpf.ViewModels;
@@ -7,18 +8,14 @@ using UnityCommander.Preview.Wpf.Views;
 
 namespace UnityCommander.Preview.Wpf.Presenters;
 
-public sealed class VideoPreviewPresenter : IPreviewPresenter
+public sealed class VideoPreviewContentPresenter : IPreviewContentPresenter
 {
     private readonly VideoEngine _engine;
 
-    public VideoPreviewPresenter(VideoEngine engine)
+    public VideoPreviewContentPresenter(VideoEngine engine)
     {
         _engine = engine;
     }
-
-    public string Id => "core.video";
-
-    public int Priority => 100;
 
     public PreviewKind Kind => PreviewKind.Video;
 
@@ -36,7 +33,7 @@ public sealed class VideoPreviewPresenter : IPreviewPresenter
         };
     }
 
-    public void Present(object view, PreviewResult result)
+    public void Present(object view, PreviewContent content)
     {
         if (view is not VideoPreviewView videoView ||
             videoView.DataContext is not VideoPreviewViewModel viewModel)
@@ -44,15 +41,15 @@ public sealed class VideoPreviewPresenter : IPreviewPresenter
             throw new ArgumentException("Invalid video preview view.");
         }
 
-        if (result.Content is not VideoPreviewContent content)
+        if (content is not VideoPreviewContent videoContent)
         {
             throw new ArgumentException(
-                "Preview result does not contain video content.");
+                "Preview content is not a video content.");
         }
 
         viewModel.Stop();
 
-        var media = new Media(_engine.LibVLC, content.Source);
+        var media = new Media(_engine.LibVLC, videoContent.Source);
 
         viewModel.MediaPlayer!.Media = media;
         viewModel.Play();

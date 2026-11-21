@@ -1,6 +1,6 @@
 ﻿
 using System.Windows.Media.Imaging;
-using UnityCommander.Preview.Abstraction;
+using UnityCommander.Preview.Abstraction.Interfaces;
 using UnityCommander.Preview.Abstraction.Models;
 using UnityCommander.Preview.Abstraction.Models.Content;
 using UnityCommander.Preview.Wpf.ViewModels;
@@ -8,12 +8,8 @@ using UnityCommander.Preview.Wpf.Views;
 
 namespace UnityCommander.Preview.Wpf.Presenters;
 
-public sealed class ImagePreviewPresenter : IPreviewPresenter
+public sealed class ImagePreviewContentPresenter : IPreviewContentPresenter
 {
-    public string Id => "core.image";
-
-    public int Priority => 100;
-
     public PreviewKind Kind => PreviewKind.Image;
 
     public object CreateView()
@@ -24,7 +20,7 @@ public sealed class ImagePreviewPresenter : IPreviewPresenter
         };
     }
 
-    public void Present(object view, PreviewResult result)
+    public void Present(object view, PreviewContent content)
     {
         if (view is not ImagePreviewView imageView ||
             imageView.DataContext is not ImagePreviewViewModel viewModel)
@@ -34,21 +30,21 @@ public sealed class ImagePreviewPresenter : IPreviewPresenter
                 nameof(view));
         }
 
-        if (result.Content is not ImagePreviewContent content)
+        if (content is not ImagePreviewContent imageContent)
         {
             throw new ArgumentException(
-                "Preview result does not contain image content.",
-                nameof(result));
+                "Preview content is not an image content.",
+                nameof(content));
         }
 
         var bitmap = new BitmapImage();
 
-        if (content.Data.CanSeek)
-            content.Data.Position = 0;
+        if (imageContent.Data.CanSeek)
+            imageContent.Data.Position = 0;
 
         bitmap.BeginInit();
         bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.StreamSource = content.Data;
+        bitmap.StreamSource = imageContent.Data;
         bitmap.EndInit();
         bitmap.Freeze();
 

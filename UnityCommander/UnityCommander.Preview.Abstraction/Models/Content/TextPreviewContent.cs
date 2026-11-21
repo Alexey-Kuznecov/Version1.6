@@ -3,14 +3,24 @@ namespace UnityCommander.Preview.Abstraction.Models.Content;
 
 public sealed class TextPreviewContent : PreviewContent
 {
+    public string Path { get; }
+
     public string Text { get; }
 
-    public string? Language { get; }
+    public string EncodingName { get; }
 
-    public TextPreviewContent(string text, string? language = null)
+    public bool IsTruncated { get; }
+
+    public TextPreviewContent(
+        string path,
+        string text,
+        string encodingName,
+        bool isTruncated = false)
         : base(PreviewKind.Text)
     {
+        Path = path ?? throw new ArgumentNullException(nameof(path));
         Text = text ?? throw new ArgumentNullException(nameof(text));
-        Language = language;
+        EncodingName = encodingName ?? throw new ArgumentNullException(nameof(encodingName));
+        IsTruncated = isTruncated;
     }
 }

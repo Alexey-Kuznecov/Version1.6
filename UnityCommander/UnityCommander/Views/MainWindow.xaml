@@ -112,12 +112,12 @@
             <RowDefinition Height="1*" MinHeight="250" />
 
             <!--  Bottom panel splitter  -->
-            <RowDefinition Height="5" />
+            <RowDefinition Height="{Binding BottomSplitterHeight}" />
 
             <!--  Bottom panel  -->
             <RowDefinition
                 Height="{Binding BottomHeight}"
-                MinHeight="150"
+                MinHeight="0"
                 MaxHeight="550" />
 
             <!--  Status bar  -->

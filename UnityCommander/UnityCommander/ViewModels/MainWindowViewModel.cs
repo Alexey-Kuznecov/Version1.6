@@ -42,6 +42,8 @@ namespace UnityCommander.ViewModels
 
         private double _bottomHeight = 0;
 
+        private double _bottomSplitterHeight = 5;
+
         public MainWindowViewModel(
             IDialogService dialogService,
             IEventAggregator exchange,
@@ -84,6 +86,12 @@ namespace UnityCommander.ViewModels
             set => SetProperty(ref _bottomHeight, value);
         }
 
+        public double BottomSplitterHeight
+        {
+            get => _bottomSplitterHeight;
+            set => SetProperty(ref _bottomSplitterHeight, value);
+        }
+
         private void OnAreaChanged(object? sender, ShellAreaChangedEventArgs e)
         {
             switch (e.Area)
@@ -94,6 +102,7 @@ namespace UnityCommander.ViewModels
 
                 case ShellArea.BottomPanel:
                     BottomHeight = e.State.Size;
+                    BottomSplitterHeight = e.State.Size > 0 ? 5 : 0;
                     break;
             }
         }

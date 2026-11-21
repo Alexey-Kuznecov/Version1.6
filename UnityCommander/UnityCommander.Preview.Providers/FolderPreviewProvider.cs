@@ -60,7 +60,11 @@ namespace UnityCommander.Preview.Providers
                 content.LastModified,
                 thumbnails);
 
-            return new PreviewResult(result);
+            var item = PreviewItemInfo.FromPath(request.Path);
+
+            return new PreviewResult(
+                item,
+                result);
         }
 
         private static (

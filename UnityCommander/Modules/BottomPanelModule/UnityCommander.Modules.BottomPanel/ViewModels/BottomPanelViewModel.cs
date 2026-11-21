@@ -43,8 +43,6 @@ namespace UnityCommander.Modules.BottomPanel.ViewModels
         {
             IsBottonPanelOpen = !IsBottonPanelOpen;
 
-            UpdateLayout();
-
             return Task.CompletedTask;
         }
 

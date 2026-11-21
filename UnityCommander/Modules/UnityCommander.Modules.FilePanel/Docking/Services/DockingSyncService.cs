@@ -150,15 +150,21 @@ namespace UnityCommander.Modules.FilePanel.Docking.Services
 
         private void RestoreActiveState(List<PanelSessionState> panels)
         {
-            foreach (var pane in _manager.Layout.Descendents().OfType<LayoutDocumentPane>())
+            foreach (var pane in _manager.Layout
+                .Descendents()
+                .OfType<LayoutDocumentPane>())
             {
                 var state = FindPanelStateForPane(pane, panels);
-                if (state == null) continue;
 
-                var first = state.Tabs.FirstOrDefault();
-                if (first.TabId == Guid.Empty) continue;
+                if (state == null || state.Tabs.Count == 0)
+                    continue;
 
-                _panelRegistry.SetActiveTab(state.PanelId, first.TabId);
+                var activeTabId = state.ActiveTabId is Guid savedId &&
+                                  state.Tabs.Any(tab => tab.TabId == savedId)
+                    ? savedId
+                    : state.Tabs[0].TabId;
+
+                _panelRegistry.SetActiveTab(state.PanelId, activeTabId);
                 _panelRegistry.SetActivePanel(state.PanelId);
             }
         }
