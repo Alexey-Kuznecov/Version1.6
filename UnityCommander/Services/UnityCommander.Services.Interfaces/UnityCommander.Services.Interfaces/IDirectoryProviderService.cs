@@ -30,5 +30,7 @@ namespace UnityCommander.Services.Interfaces
         /// </summary>
         /// <returns> The collection <see cref="DriveModel"/> objects. </returns>
         public Task<List<DriveModel>> GetDrivesAsync();
+
+        Task<(List<FolderModel> Directories, List<FileModel> Files)> GetDirectoryContentAsync(string dirPath, CancellationToken token);
     }
 }

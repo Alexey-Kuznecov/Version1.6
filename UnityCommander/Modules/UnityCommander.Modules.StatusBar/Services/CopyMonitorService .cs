@@ -2,8 +2,8 @@
 using System.Windows;
 using UnityCommander.Abstractions.Background;
 using UnityCommander.Abstractions.IO;
-using UnityCommander.Common.StatusBar;
 using UnityCommander.Core.IO;
+using UnityCommander.Modules.StatusBar.Models;
 using UnityCommander.Modules.StatusBar.ViewModels;
 using UnityCommander.WPF.Overlays;
 

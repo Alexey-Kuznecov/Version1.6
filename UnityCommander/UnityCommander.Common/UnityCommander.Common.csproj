@@ -16,5 +16,6 @@
 	</ItemGroup>
 	<ItemGroup>
 	  <ProjectReference Include="..\UnityCommander.Abstractions\UnityCommander.Abstractions.csproj" />
+	  <ProjectReference Include="..\UnityCommander.Index.Abstractions\UnityCommander.Index.Abstractions.csproj" />
 	</ItemGroup>
 </Project>

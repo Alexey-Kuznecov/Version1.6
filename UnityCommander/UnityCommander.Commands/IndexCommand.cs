@@ -1,6 +1,5 @@
 ﻿
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -8,10 +7,7 @@ using UnityCommander.CLI.Core;
 using UnityCommander.CLI.Integration;
 using UnityCommander.CLI.Mode;
 using UnityCommander.Commands.Parsing;
-using UnityCommander.Common.Commands;
 using UnityCommander.Index.Abstractions;
-using UnityCommander.Index.Models;
-using UnityCommander.Search.Indexing;
 
 namespace UnityCommander.Commands
 {
@@ -28,7 +24,7 @@ namespace UnityCommander.Commands
             "Работа с индексом файловой системы";
 
         public CommandExecutionMode Mode =>
-            CommandExecutionMode.Immediate;
+            CommandExecutionMode.Background;
 
         public IndexCommand(
             ICommandArgumentParser parser,
@@ -121,9 +117,9 @@ namespace UnityCommander.Commands
                 return;
             }
 
-            await _synchronizer.StartAsync(
-                path,
-                cancellationToken);
+            //await _synchronizer.StartAsync(
+            //    path,
+            //    cancellationToken);
 
             context.Output.WriteLine(
                 $"Index synchronization started: {path}");
@@ -140,7 +136,7 @@ namespace UnityCommander.Commands
             }
             finally
             {
-                await _synchronizer.StopAsync();
+                //await _synchronizer.StopAsync();
             }
         }
 
@@ -170,31 +166,31 @@ namespace UnityCommander.Commands
             cancellationToken.ThrowIfCancellationRequested();
 
 
-            if (recursive && Directory.Exists(path))
-            {
-                var operationResult = await _indexService.AddRecursiveAsync(path, cancellationToken);
+            //if (recursive && Directory.Exists(path))
+            //{
+            //    var operationResult = await _indexService.AddRecursiveAsync(path, cancellationToken);
 
-                foreach (var item in operationResult.Items)
-                {
-                    context.Output.WriteLine($"P: {item.Path} : {item.ParentId}");
-                }
+            //    foreach (var item in operationResult.Items)
+            //    {
+            //        context.Output.WriteLine($"P: {item.Path} : {item.ParentId}");
+            //    }
 
-                return;
-            }
+            //    return;
+            //}
 
-            var result = await _indexService.AddAsync(
-                path,
-                cancellationToken);
+            //var result = await _indexService.AddAsync(
+            //    path,
+            //    cancellationToken);
 
-            if (result == null)
-            {
-                context.Output.WriteLine(
-                    "ERROR: record was not found after insertion.");
+            //if (result == null)
+            //{
+            //    context.Output.WriteLine(
+            //        "ERROR: record was not found after insertion.");
 
-                return;
-            }
+            //    return;
+            //}
 
-            WriteFile(context, result.File);
+            //WriteFile(context, result.File);
         }
 
         private async Task ExecuteGetAsync(
@@ -314,9 +310,9 @@ namespace UnityCommander.Commands
 
             existing.Name = $"{existing.Name}_updated";
 
-            await _indexService.UpdateAsync(
-                existing,
-                cancellationToken);
+            //await _indexService.UpdateAsync(
+            //    existing,
+            //    cancellationToken);
 
             context.Output.WriteLine(
                 $"Updated: {existing.Id}");
@@ -373,9 +369,9 @@ namespace UnityCommander.Commands
                 return;
             }
 
-            await _indexService.DeleteAsync(
-                id,
-                cancellationToken);
+            //await _indexService.DeleteAsync(
+            //    id,
+            //    cancellationToken);
 
             context.Output.WriteLine(
                 $"Deleted: {id}");

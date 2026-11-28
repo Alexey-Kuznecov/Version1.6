@@ -1,6 +1,4 @@
 ﻿
-using UnityCommander.Index.Models;
-
 namespace UnityCommander.Index.Abstractions
 {
     public interface IFileIndexChangeQueue

@@ -12,6 +12,7 @@
     <ProjectReference Include="..\..\Services\UnityCommander.Services\UnityCommander.Services\UnityCommander.Services.csproj" />
     <ProjectReference Include="..\..\UnityCommander.Controls\UnityCommander.Controls.csproj" />
     <ProjectReference Include="..\..\UnityCommander.Core\UnityCommander.Core.csproj" />
+    <ProjectReference Include="..\..\UnityCommander.Index\UnityCommander.Index.csproj" />
     <ProjectReference Include="..\..\UnityCommander.MVVM\UnityCommander.MVVM.csproj" />
     <ProjectReference Include="..\..\UnityCommander.WPF\UnityCommander.WPF.csproj" />
   </ItemGroup>

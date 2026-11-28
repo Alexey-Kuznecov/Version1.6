@@ -135,9 +135,9 @@ namespace UnityCommander.Dependencies
             // Старт приложения: точка инициализации всей системы при запуске
             registry.RegisterSingleton<AppInitializer>();
 
-            registry.RegisterSingleton<IBackgroundService, VisibleItemUpdateService>();
             registry.RegisterSingleton<IBackgroundService, DirectoryChangeService>();
             registry.RegisterSingleton<IBackgroundService, CopyMonitorService>();
+            registry.RegisterSingleton<IBackgroundService, FileIndexBackgroundService>();
 
             registry.RegisterSingleton<BackgroundServiceHost>();
 
@@ -168,8 +168,11 @@ namespace UnityCommander.Dependencies
             registry.RegisterSingleton<IFileIndexWriter>(sp =>
                 sp.Resolve<SqliteFileIndex>());
 
+            registry.RegisterSingleton<FileIndexer>();
+            registry.RegisterSingleton<FileSystemEnumerator>();
             registry.RegisterSingleton<IFileIndexService, FileIndexService>();
             registry.RegisterSingleton<IFileIndexChangeQueue, FileIndexChangeQueue>();
+            registry.RegisterSingleton<IFileIndexScanQueue, FileIndexScanQueue>();
             registry.RegisterSingleton<IFileIndexSynchronizer, FileIndexSynchronizer>();
 
 

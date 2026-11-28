@@ -5,6 +5,7 @@ using UnityCommander.Abstractions.Background;
 using UnityCommander.Abstractions.Panels;
 using UnityCommander.Common.StatusBar;
 using UnityCommander.Core.Navigation;
+using UnityCommander.Index.Abstractions;
 using UnityCommander.Modules.StatusBar.Services;
 using UnityCommander.Modules.StatusBar.ViewModels;
 using UnityCommander.Services.Interfaces;
@@ -17,9 +18,15 @@ namespace UnityCommander.Core.Background
     {
         private readonly IDirectoryWatchManager _watchManager;
         private readonly IDirectoryPanelUpdater _updater;
+        private readonly IFileIndexSynchronizer _fileIndexSynchronizer;
         private readonly IPanelRegistry _panelRegistry;
         private readonly ITabRegistry _tabRegistry;
-        private IDirectoryChangeNotifier _notifier;
+        private readonly IDirectoryChangeNotifier _notifier;
+
+        private readonly IFileIndexScanQueue _scanQueue;
+
+        private readonly Dictionary<ITabContentAdapter, Action<string>>
+            _pathChangedHandlers = new();
 
         private readonly IVisibleTabResolver _visibleTabResolver;
         private readonly WatchDirectoryItem _item;
@@ -31,10 +38,14 @@ namespace UnityCommander.Core.Background
             IPanelRegistry panelRegistry,
             IPopupService popup,
             IDirectoryChangeNotifier notifier,
-            IVisibleTabResolver visibleTabResolver)
+            IVisibleTabResolver visibleTabResolver,
+            IFileIndexSynchronizer fileIndexSynchronizer, 
+            IFileIndexScanQueue scanQueue)
         {
-            _item = new WatchDirectoryItem();
-            _item.Details = new WatchDirectoryViewModel();
+            _item = new WatchDirectoryItem
+            {
+                Details = new WatchDirectoryViewModel()
+            };
             _item.Command = new DelegateCommand<FrameworkElement>(obj =>
             {
                 popup.Show("Отслеживание файлов", obj, _item.Details, PopupPlacement.Top, true);
@@ -46,6 +57,8 @@ namespace UnityCommander.Core.Background
             _watchManager = watchManager;
             _updater = updater;
             _visibleTabResolver = visibleTabResolver;
+            _fileIndexSynchronizer = fileIndexSynchronizer;
+            _scanQueue = scanQueue;
         }
 
         public string Id => "core.directory.change.service";
@@ -130,20 +143,18 @@ namespace UnityCommander.Core.Background
 
         private bool EnsureWatching(ITabContentAdapter tab)
         {
+            SubscribeToPathChanges(tab);
+
             if (_watchManager.IsWatching(tab.TabId))
                 return true;
 
-            tab.PathChanged += path =>
+            var path = tab.GetCurrentPath();
+
+            if (path != VirtualPaths.MyComputer &&
+                Directory.Exists(path))
             {
-                _watchManager.Unwatch(tab.TabId);
-
-                if (path != VirtualPaths.MyComputer)
-                    _watchManager.Watch(tab.TabId, path);
-            };
-
-            _watchManager.Watch(
-                tab.TabId,
-                tab.GetCurrentPath());
+                _watchManager.Watch(tab.TabId, path);
+            }
 
             return false;
         }
@@ -152,17 +163,26 @@ namespace UnityCommander.Core.Background
         {
             var tab = _tabRegistry.GetTab(panel.TabId);
 
-            _watchManager.Watch(panel.TabId, tab.GetCurrentPath());
+            if (tab == null)
+                return;
+
+            EnsureWatching(tab);
         }
 
         private void OnTabRemoved(TabRemovedEvent panel)
         {
             var tab = _tabRegistry.GetTab(panel.TabId);
 
+            if (tab == null)
+                return;
+
             _watchManager.Unwatch(panel.TabId);
+            UnsubscribeFromPathChanges(tab);
         }
 
-        private void OnFileChanged(object sender, FileSystemChangedEventArgs e)
+        private void OnFileChanged(
+           object sender,
+           FileSystemChangedEventArgs e)
         {
             switch (e.ChangeType)
             {
@@ -179,9 +199,52 @@ namespace UnityCommander.Core.Background
                     break;
 
                 case WatcherChangeTypes.Renamed:
-                    _updater.Renamed(e.Token, e.OldPath, e.FullPath, e.EntryType);
+                    _updater.Renamed(
+                        e.Token,
+                        e.OldPath,
+                        e.FullPath,
+                        e.EntryType);
                     break;
             }
+
+            _fileIndexSynchronizer.ProcessChange(e);
+        }
+
+        private void OnTabPathChanged(
+            ITabContentAdapter tab,
+            string path)
+        {
+            _watchManager.Unwatch(tab.TabId);
+
+            if (path == VirtualPaths.MyComputer)
+                return;
+
+            if (!Directory.Exists(path))
+                return;
+
+            _watchManager.Watch(tab.TabId, path);
+
+            _scanQueue.Enqueue(path);
+        }
+
+        private void SubscribeToPathChanges(ITabContentAdapter tab)
+        {
+            if (_pathChangedHandlers.ContainsKey(tab))
+                return;
+
+            Action<string> handler = path =>
+                OnTabPathChanged(tab, path);
+
+            tab.PathChanged += handler;
+            _pathChangedHandlers.Add(tab, handler);
+        }
+
+        private void UnsubscribeFromPathChanges(ITabContentAdapter tab)
+        {
+            if (!_pathChangedHandlers.Remove(tab, out var handler))
+                return;
+
+            tab.PathChanged -= handler;
         }
     }
 }

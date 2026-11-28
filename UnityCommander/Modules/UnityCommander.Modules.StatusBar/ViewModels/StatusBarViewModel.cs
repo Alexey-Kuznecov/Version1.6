@@ -17,6 +17,7 @@ namespace UnityCommander.Modules.StatusBar.ViewModels
         {
             viewRegistry.Register<CopyProgressViewModel, CopyProgressView>();
             viewRegistry.Register<WatchDirectoryViewModel, WatchDirectoryView>();
+            viewRegistry.Register<FileIndexViewModel, FileIndexView>();
 
             foreach (var item in background.GetItems())
             {

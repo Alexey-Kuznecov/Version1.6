@@ -1,13 +1,11 @@
 ﻿
-using System.IO;
-
-namespace UnityCommander.Index.Models
+namespace UnityCommander.Index.Abstractions
 {
     public sealed class IndexedFile
     {
-        public long Id { get; internal set; }
+        public long Id { get; set; }
 
-        public long? ParentId { get; internal set; }
+        public long? ParentId { get; set; }
 
         public string Path { get; init; } = string.Empty;
 

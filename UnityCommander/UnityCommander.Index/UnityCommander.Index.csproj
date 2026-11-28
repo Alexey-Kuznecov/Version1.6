@@ -1,9 +1,8 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
-    <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
@@ -12,7 +11,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\CommandSystem\UnityCommander.SystemMetrics\UnityCommander.SystemMetrics.csproj" />
     <ProjectReference Include="..\UnityCommander.Diagnostics\UnityCommander.Diagnostics.csproj" />
+    <ProjectReference Include="..\UnityCommander.Index.Abstractions\UnityCommander.Index.Abstractions.csproj" />
     <ProjectReference Include="..\UnityCommander.Logging\UnityCommander.Logging.csproj" />
   </ItemGroup>
 

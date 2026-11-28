@@ -1,8 +1,6 @@
 ﻿
 using Microsoft.Data.Sqlite;
-using System.IO;
 using UnityCommander.Index.Abstractions;
-using UnityCommander.Index.Models;
 
 namespace UnityCommander.Index.Storage
 {
@@ -60,6 +58,9 @@ namespace UnityCommander.Index.Storage
 
             CREATE INDEX IF NOT EXISTS IX_Files_Extension
                 ON Files(Extension);
+
+            CREATE INDEX IF NOT EXISTS IX_Files_Path
+                ON Files(Path COLLATE NOCASE);
             """;
 
             command.ExecuteNonQuery();
@@ -394,10 +395,6 @@ namespace UnityCommander.Index.Storage
         """;
             }
 
-            command.Parameters.AddWithValue(
-                "$parentId",
-                (object?)parentId ?? DBNull.Value);
-
             await using var reader =
                 await command.ExecuteReaderAsync(cancellationToken);
 
@@ -407,6 +404,50 @@ namespace UnityCommander.Index.Storage
 
                 yield return ReadFile(reader);
             }
+        }
+
+        public async Task<IndexedFile?> GetByPathAsync(
+            string path,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+                throw new ArgumentException("Path cannot be empty.", nameof(path));
+
+            path = Path.GetFullPath(path);
+
+            await using var connection = CreateConnection();
+            await connection.OpenAsync(cancellationToken);
+
+            await using var command = connection.CreateCommand();
+
+            command.CommandText =
+                """
+        SELECT
+            Id,
+            ParentId,
+            Path,
+            Name,
+            Extension,
+            IsDirectory,
+            Size,
+            CreationTime,
+            LastWriteTime,
+            LastAccessTime,
+            Attributes
+        FROM Files
+        WHERE Path = $path COLLATE NOCASE
+        LIMIT 1;
+        """;
+
+            command.Parameters.AddWithValue("$path", path);
+
+            await using var reader =
+                await command.ExecuteReaderAsync(cancellationToken);
+
+            if (!await reader.ReadAsync(cancellationToken))
+                return null;
+
+            return ReadFile(reader);
         }
 
         public async Task UpdateAsync(

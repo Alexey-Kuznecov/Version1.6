@@ -1,6 +1,4 @@
 ﻿
-using UnityCommander.Index.Models;
-
 namespace UnityCommander.Index.Abstractions
 {
     public interface IFileIndexService
@@ -18,20 +16,8 @@ namespace UnityCommander.Index.Abstractions
             long id,
             CancellationToken cancellationToken = default);
 
-        Task<IndexAddResult> AddAsync(
-           string path,
-           CancellationToken cancellationToken = default);
-
-        Task<IndexOperationResult> AddRecursiveAsync(
+        Task<IndexedFile?> GetByPathAsync(
             string path,
-            CancellationToken cancellationToken);
-
-        Task UpdateAsync(
-            IndexedFile file,
-            CancellationToken cancellationToken = default);
-
-        Task DeleteAsync(
-            long id,
             CancellationToken cancellationToken = default);
     }
 }

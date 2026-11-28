@@ -3,6 +3,7 @@ using System.IO;
 using UnityCommander.Abstractions;
 using UnityCommander.Abstractions.Panels;
 using UnityCommander.Common.Models.Directory;
+using UnityCommander.Index.Abstractions;
 
 namespace UnityCommander.Common.Panels
 {
@@ -39,6 +40,26 @@ namespace UnityCommander.Common.Panels
             {
                 return null;
             }
+        }
+
+        public FileModel? Create(IndexedFile file)
+        {
+            if (file.IsDirectory)
+                return null;
+
+            return new FileModel
+            {
+                Name = Path.GetFileNameWithoutExtension(file.Name),
+                Path = file.Path,
+                Extension = file.Extension,
+                CreationTime = file.CreationTime,
+                LastAccessTime = file.LastAccessTime,
+                TargetPanel = TargetPanel.Files,
+                Key = file.Path,
+                Size = file.Size,
+                IconKey = "core.file",
+                Kind = IconKind.File,
+            };
         }
     }
 }

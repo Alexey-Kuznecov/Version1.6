@@ -8,6 +8,7 @@
 // </summary>
 // --------------------------------------------------------------------------------------------------------------------
 
+using Newtonsoft.Json.Linq;
 using Prism.Commands;
 using Prism.Dialogs;
 using Prism.Navigation.Regions;
@@ -363,20 +364,19 @@ namespace UnityCommander.Modules.FilePanel.ViewModels
             }
         }
 
-        private async Task RefreshPanelAsync(string dirPath, CancellationToken token)
+        private async Task RefreshPanelAsync(
+          string dirPath,
+          CancellationToken token)
         {
-            var dirsTask = _dataService.GetDirectoriesAsync(dirPath, token);
-            var filesTask = _dataService.GetFilesAsync(dirPath, token);
-            
-            var dirs = await dirsTask;
-            var files = await filesTask;
-            
+            var content = await _dataService.GetDirectoryContentAsync(
+                dirPath,
+                token);
 
             if (token.IsCancellationRequested)
                 return;
 
-            RefreshDirectoryList(dirs);
-            RefreshFileList(files);
+            RefreshDirectoryList(content.Directories);
+            RefreshFileList(content.Files);
         }
 
         #region Управление ресурсами и навигация
@@ -387,11 +387,12 @@ namespace UnityCommander.Modules.FilePanel.ViewModels
             {
                 if (_state.CurrentPath != VirtualPaths.MyComputer)
                 {
-                    var files = await _dataService.GetFilesAsync(_state.CurrentPath, CancellationToken.None);
-                    var dirs = await _dataService.GetDirectoriesAsync(_state.CurrentPath, CancellationToken.None);
+                    var content = await _dataService.GetDirectoryContentAsync(
+                         _state.CurrentPath,
+                         CancellationToken.None);
 
-                    foreach (var f in files) _fileNodeContext.Files.Add(f);
-                    foreach (var d in dirs) _folderNodeContext.Folders.Add(d);
+                    foreach (var f in content.Files) _fileNodeContext.Files.Add(f);
+                    foreach (var d in content.Directories) _folderNodeContext.Folders.Add(d);
                 }
             }
             catch (Exception ex)

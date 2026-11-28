@@ -1,9 +1,8 @@
 ﻿
-using Prism.Mvvm;
 using System.Windows.Input;
 using UnityCommander.Modules.StatusBar.Services;
 
-namespace UnityCommander.Common.StatusBar
+namespace UnityCommander.Modules.StatusBar.Models
 {
     public class CopyProgressItem : BindableBase, IStatusBarItem
     {

@@ -1,130 +1,74 @@
 ﻿
-using System.IO;
 using UnityCommander.Index.Abstractions;
-using UnityCommander.Index.Models;
 using UnityCommander.Logging.Contracts;
 using UnityCommander.Logging.Core;
 using UnityCommander.Logging.Infrastructure;
+using UnityCommander.SystemMetrics.Monitoring;
 
 namespace UnityCommander.Index.Indexing
 {
     public sealed class FileIndexSynchronizer : IFileIndexSynchronizer
     {
         private readonly IFileIndexChangeQueue _queue;
-        private readonly IFileIndexService _indexService;
         private readonly ILogger _logger;
-
-        private FileSystemWatcher? _watcher;
 
         public FileIndexSynchronizer(
             IFileIndexChangeQueue queue,
-            IFileIndexService indexService,
             LoggerCreator loggerCreator)
         {
             _queue = queue;
-            _indexService = indexService;
             _logger = loggerCreator.For<FileIndexSynchronizer>(LogScope.Runtime);
         }
 
-        public Task StartAsync(
-            string path,
-            CancellationToken cancellationToken = default)
+        public void ProcessChange(FileSystemChangedEventArgs e)
         {
-            _watcher = new FileSystemWatcher(path)
-            {
-                IncludeSubdirectories = true,
-                NotifyFilter =
-                    NotifyFilters.FileName |
-                    NotifyFilters.DirectoryName |
-                    NotifyFilters.LastWrite |
-                    NotifyFilters.Size
-            };
+            if (e == null)
+                throw new ArgumentNullException(nameof(e));
 
-            _watcher.Created += OnCreated;
-            _watcher.Changed += OnChanged;
-            _watcher.Deleted += OnDeleted;
-
-            _watcher.EnableRaisingEvents = true;
-
-            return Task.CompletedTask;
-        }
-
-        public Task StopAsync(
-            CancellationToken cancellationToken = default)
-        {
-            if (_watcher == null)
-                return Task.CompletedTask;
-
-            _watcher.EnableRaisingEvents = false;
-
-            _watcher.Created -= OnCreated;
-            _watcher.Changed -= OnChanged;
-            _watcher.Deleted -= OnDeleted;
-            _watcher.Renamed += OnRenamed;
-
-            _watcher.Dispose();
-            _watcher = null;
-
-            return Task.CompletedTask;
-        }
-
-        private void OnCreated(
-            object sender,
-            FileSystemEventArgs e)
-        {
-            if (ShouldIgnore(e.FullPath)) return;
-
-            _queue.Enqueue(
-                new IndexChange(
-                    e.FullPath,
-                    IndexChangeType.Created, ""));
-
-            _logger.Info(
-                $"File created: {e.FullPath}");
-        }
-
-        private void OnChanged(
-            object sender,
-            FileSystemEventArgs e)
-        {
-            if (ShouldIgnore(e.FullPath)) return;
-
-            _queue.Enqueue(
-                new IndexChange(
-                    e.FullPath,
-                    IndexChangeType.Changed, ""));
-            _logger.Info(
-                $"File changed: {e.FullPath}");
-        }
-
-        private void OnDeleted(
-            object sender,
-            FileSystemEventArgs e)
-        {
-             _queue.Enqueue(
-                new IndexChange(
-                    e.FullPath,
-                    IndexChangeType.Deleted, ""));
-            _logger.Info(
-                $"File deleted: {e.FullPath}");
-        }
-
-        private void OnRenamed(
-            object sender,
-            RenamedEventArgs e)
-        {
-            if (ShouldIgnore(e.OldFullPath) ||
-                ShouldIgnore(e.FullPath))
+            if (ShouldIgnore(e.FullPath))
                 return;
 
-            _queue.Enqueue(
-                new IndexChange(
-                    e.OldFullPath,
-                    IndexChangeType.Renamed,
-                    e.FullPath));
+            if (e.ChangeType == WatcherChangeTypes.Renamed &&
+                !string.IsNullOrEmpty(e.OldPath) &&
+                ShouldIgnore(e.OldPath))
+                return;
+
+            var change = e.ChangeType switch
+            {
+                WatcherChangeTypes.Created =>
+                    new IndexChange(
+                        e.FullPath,
+                        IndexChangeType.Created,
+                        string.Empty),
+
+                WatcherChangeTypes.Changed =>
+                    new IndexChange(
+                        e.FullPath,
+                        IndexChangeType.Changed,
+                        string.Empty),
+
+                WatcherChangeTypes.Deleted =>
+                    new IndexChange(
+                        e.FullPath,
+                        IndexChangeType.Deleted,
+                        string.Empty),
+
+                WatcherChangeTypes.Renamed =>
+                    new IndexChange(
+                        e.FullPath,
+                        IndexChangeType.Renamed,
+                        e.OldPath ?? string.Empty),
+
+                _ => null
+            };
+
+            if (change == null)
+                return;
+
+            _queue.Enqueue(change);
 
             _logger.Info(
-                $"File renamed: {e.OldFullPath} -> {e.FullPath}");
+                $"File system change queued: {e.ChangeType}, {e.FullPath}");
         }
 
         private static bool ShouldIgnore(string path)
@@ -139,4 +83,5 @@ namespace UnityCommander.Index.Indexing
                     StringComparison.OrdinalIgnoreCase));
         }
     }
+
 }

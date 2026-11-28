@@ -8,6 +8,8 @@ namespace UnityCommander.Services
     using UnityCommander.Abstractions.Panels;
     using UnityCommander.Common.Models.Directory;
     using UnityCommander.Common.Panels;
+    using UnityCommander.Diagnostics.Abstraction.Performance;
+    using UnityCommander.Index.Abstractions;
     using UnityCommander.Logging.Contracts;
     using UnityCommander.Logging.Core;
     using UnityCommander.Logging.Infrastructure;
@@ -20,24 +22,95 @@ namespace UnityCommander.Services
     {
         private readonly FileModelFactory _factory;
         private readonly FolderModelFactory _folderFactory;
+        private readonly IFileIndexService _fileIndexService;
+
+        private IPerformanceProfiler? _performanceProfiler;
 
         private LoggerCreator _loggerCreator;
         private ILogger _logger;
 
         public DataProviderService(
             FileModelFactory factory, 
-            FolderModelFactory folderFactory, 
-            LoggerCreator loggerCreator)
+            FolderModelFactory folderFactory,
+            IFileIndexService indexService,
+            LoggerCreator loggerCreator,
+            IPerformanceProfiler? performanceProfiler)
         {
+            _fileIndexService = indexService;
             _factory = factory;
             _folderFactory = folderFactory;
             _loggerCreator = loggerCreator;
+            _performanceProfiler = performanceProfiler;
             _logger = loggerCreator.For<DataProviderService>(LogScope.Runtime);
         }
 
-        /// <summary>
-        /// Получить файлы в директории.
-        /// </summary>
+        public async Task<(
+            List<FolderModel> Directories,
+            List<FileModel> Files)> GetDirectoryContentAsync(
+                string path,
+                CancellationToken cancellationToken)
+        {
+            using (_loggerCreator.ProfileScope(
+                LogScope.Runtime,
+                "DataProviderService: Indexed Directory Content"))
+            {
+                var directories = new List<FolderModel>();
+                var files = new List<FileModel>();
+                
+                var indexedDirectory = default(IndexedFile);
+
+                using (_performanceProfiler.Measure("FileIndex.GetByPath"))
+                {
+                    //indexedDirectory = await _fileIndexService.GetByPathAsync(
+                    //    path,
+                    //    cancellationToken);
+                }
+
+                if (indexedDirectory == null || !indexedDirectory.IsDirectory)
+                {
+                    //return (directories, files);
+                    var dirsTask = GetDirectoriesAsync(path, cancellationToken);
+                    var filesTask = GetFilesAsync(path, cancellationToken);
+
+                    await Task.WhenAll(dirsTask, filesTask);
+
+                    return (
+                        await dirsTask ?? directories,
+                        await filesTask ?? files);
+                }
+
+                using (_performanceProfiler.Measure("FileIndex.EnumerateChildren"))
+                {
+                    await foreach (var item in _fileIndexService.EnumerateChildrenAsync(
+                    indexedDirectory.Id,
+                    cancellationToken))
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+
+                        if ((item.Attributes & FileAttributes.Hidden) != 0)
+                            continue;
+
+                        if (item.IsDirectory)
+                        {
+                            var folder = _folderFactory.Create(item);
+
+                            if (folder != null)
+                                directories.Add(folder);
+                        }
+                        else
+                        {
+                            var file = _factory.Create(item);
+
+                            if (file != null)
+                                files.Add(file);
+                        }
+                    }
+                }
+
+                return (directories, files);
+            }
+        }
+
         public async Task<List<FileModel>> GetFilesAsync(string path, CancellationToken cancellation)
         {
             return await Task.Run(() =>
@@ -49,14 +122,17 @@ namespace UnityCommander.Services
                         var dir = new DirectoryInfo(path);
                         var files = new List<FileModel>();
 
-                        foreach (var file in dir.GetFiles())
+                        using (_performanceProfiler.Measure("FileSystem.GetFiles"))
                         {
-                            if (cancellation.IsCancellationRequested)
-                                return files;
-
-                            if ((file.Attributes & FileAttributes.Hidden) == 0)
+                            foreach (var file in dir.GetFiles())
                             {
-                                files.Add(_factory.Create(file.FullName));
+                                if (cancellation.IsCancellationRequested)
+                                    return files;
+
+                                if ((file.Attributes & FileAttributes.Hidden) == 0)
+                                {
+                                    files.Add(_factory.Create(file.FullName));
+                                }
                             }
                         }
 
@@ -91,14 +167,17 @@ namespace UnityCommander.Services
                     var dir = new DirectoryInfo(path);
                     var folders = new List<FolderModel>();
 
-                    foreach (var folder in dir.GetDirectories())
+                    using (_performanceProfiler.Measure("FileSystem.GetDirectories"))
                     {
-                        if (cancellation.IsCancellationRequested)
-                            return folders;
-
-                        if ((folder.Attributes & FileAttributes.Hidden) == 0)
+                        foreach (var folder in dir.GetDirectories())
                         {
-                            folders.Add(_folderFactory.Create(folder.FullName));
+                            if (cancellation.IsCancellationRequested)
+                                return folders;
+
+                            if ((folder.Attributes & FileAttributes.Hidden) == 0)
+                            {
+                                folders.Add(_folderFactory.Create(folder.FullName));
+                            }
                         }
                     }
 

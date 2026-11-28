@@ -1,4 +1,3 @@
-using UnityCommander.Index.Models;
 
 namespace UnityCommander.Index.Abstractions
 {
@@ -13,6 +12,10 @@ namespace UnityCommander.Index.Abstractions
             CancellationToken cancellationToken = default);
 
         IAsyncEnumerable<IndexedFile> EnumerateAsync(
+            CancellationToken cancellationToken = default);
+
+        Task<IndexedFile?> GetByPathAsync(
+            string path,
             CancellationToken cancellationToken = default);
     }
 }

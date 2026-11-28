@@ -1,6 +1,7 @@
 ﻿
 using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 using UnityCommander.Abstractions.Background;
 using UnityCommander.Modules.StatusBar.Services;
 
@@ -19,8 +20,19 @@ namespace UnityCommander.Services.Background
         {
             foreach (var service in _registry.GetAll())
             {
-                if (service.AutoStart)
+                if (!service.AutoStart)
+                    continue;
+
+                if (service is IUiBackgroundService)
+                {
                     _ = service.RunAsync(token);
+                }
+                else
+                {
+                    _ = Task.Run(
+                        () => service.RunAsync(token),
+                        token);
+                }
             }
         }
 
@@ -28,11 +40,11 @@ namespace UnityCommander.Services.Background
         {
             foreach (var service in _registry.GetAll())
             {
-                if (service is IStatusBarProvider provider)
-                {
-                    foreach (var item in provider.GetItems())
-                        yield return item;
-                }
+                if (service is not IStatusBarProvider provider)
+                    continue;
+
+                foreach (var item in provider.GetItems())
+                    yield return item;
             }
         }
     }
