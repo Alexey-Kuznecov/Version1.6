@@ -1,7 +1,12 @@
 
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using System.Windows;
 using System.Windows.Data;
+using System.Windows.Input;
 using UnityCommander.Diagnostics.Abstraction;
 using UnityCommander.Diagnostics.Workbench.Models;
 using UnityCommander.Diagnostics.Workbench.ViewModels.Base;
@@ -39,7 +44,21 @@ public sealed class PerformanceViewModel : ObservableObject
 
         FilteredOperations = CollectionViewSource.GetDefaultView(Operations);
         FilteredOperations.Filter = FilterOperation;
+
+        CopyAllOperationsCommand = new RelayCommand(CopyAllOperations);
+        CopyOperationDetailsCommand = new RelayCommand(CopyOperationDetails);
+
+        CopyAllRawJsonCommand = new RelayCommand(CopyAllRawJson);
+        CopySequenceCommand = new RelayCommand(CopySequence);
     }
+
+    public ICommand CopyAllOperationsCommand { get; }
+
+    public ICommand CopyOperationDetailsCommand { get; }
+
+    public ICommand CopyAllRawJsonCommand { get; }
+
+    public ICommand CopySequenceCommand { get; }
 
     public ObservableCollection<PerformanceOperationItem> Operations { get; }
 
@@ -333,5 +352,129 @@ public sealed class PerformanceViewModel : ObservableObject
         OnPropertyChanged(nameof(MeasurementCount));
         OnPropertyChanged(nameof(AverageDuration));
         OnPropertyChanged(nameof(P95Duration));
+    }
+
+    private void CopyAllOperations()
+    {
+        var operations = FilteredOperations
+            .Cast<PerformanceOperationItem>()
+            .ToArray();
+
+        if (operations.Length == 0)
+            return;
+
+        Clipboard.SetText(BuildOperationsText(operations));
+    }
+
+    private static string BuildOperationsText(
+        IEnumerable<PerformanceOperationItem> operations)
+    {
+        var builder = new StringBuilder();
+
+        builder.AppendLine(
+            "Operation\tOwner\tCalls\tTotal\tAverage\tP95\tMin\tMax");
+
+        foreach (var item in operations)
+        {
+            builder.AppendLine(string.Join("\t",
+                item.Operation,
+                item.Owner,
+                item.Count.ToString(CultureInfo.InvariantCulture),
+                item.TotalMilliseconds.ToString("F2", CultureInfo.InvariantCulture),
+                item.AverageMilliseconds.ToString("F2", CultureInfo.InvariantCulture),
+                item.P95Milliseconds.ToString("F2", CultureInfo.InvariantCulture),
+                item.MinMilliseconds.ToString("F2", CultureInfo.InvariantCulture),
+                item.MaxMilliseconds.ToString("F2", CultureInfo.InvariantCulture)));
+        }
+
+        return builder.ToString();
+    }
+
+    private void CopyOperationDetails()
+    {
+        if (SelectedOperation == null)
+            return;
+
+        Clipboard.SetText(BuildOperationDetails(SelectedOperation));
+    }
+
+    private static string BuildOperationDetails(
+        PerformanceOperationItem item)
+    {
+        var builder = new StringBuilder();
+
+        builder.AppendLine("OPERATION DETAILS");
+        builder.AppendLine("=================");
+        builder.AppendLine();
+
+        builder.AppendLine($"Operation: {item.Operation}");
+        builder.AppendLine($"Category: {item.Category}");
+        builder.AppendLine($"Owner: {item.Owner}");
+
+        builder.AppendLine();
+        builder.AppendLine("STATISTICS");
+        builder.AppendLine("==========");
+        builder.AppendLine();
+
+        builder.AppendLine($"Total: {item.TotalMilliseconds:F2} ms");
+        builder.AppendLine($"Count: {item.Count}");
+        builder.AppendLine($"Min: {item.MinMilliseconds:F2} ms");
+        builder.AppendLine($"Max: {item.MaxMilliseconds:F2} ms");
+        builder.AppendLine($"Average: {item.AverageMilliseconds:F2} ms");
+        builder.AppendLine($"P95: {item.P95Milliseconds:F2} ms");
+
+        return builder.ToString();
+    }
+
+    private void CopySequence()
+    {
+        if (SlowMeasurements.Count == 0)
+            return;
+
+        var builder = new StringBuilder();
+
+        builder.AppendLine("#\tTimestamp\tSequence\tOperation\tDuration (ms)");
+
+        for (var i = 0; i < SlowMeasurements.Count; i++)
+        {
+            var item = SlowMeasurements[i];
+
+            builder.AppendLine(string.Join("\t",
+                (i + 1).ToString(CultureInfo.InvariantCulture),
+                item.Timestamp.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture),
+                item.Sequence?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+                item.Operation,
+                item.DurationMilliseconds.ToString("F3", CultureInfo.InvariantCulture)));
+        }
+
+        Clipboard.SetText(builder.ToString());
+    }
+
+    private void CopyAllRawJson()
+    {
+        if (SlowMeasurements.Count == 0)
+            return;
+
+        var payloads = new List<JsonElement>();
+
+        foreach (var item in SlowMeasurements)
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(item.FormattedRawJson);
+                payloads.Add(document.RootElement.Clone());
+            }
+            catch (JsonException)
+            {
+                // Некорректный JSON сохраняем как строку,
+                // чтобы итоговый JSON-массив оставался валидным.
+                payloads.Add(JsonSerializer.SerializeToElement(
+                    item.FormattedRawJson));
+            }
+        }
+
+        Clipboard.SetText(JsonSerializer.Serialize(
+            payloads,
+            new JsonSerializerOptions { WriteIndented = true }));
     }
 }

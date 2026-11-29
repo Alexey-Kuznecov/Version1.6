@@ -151,124 +151,162 @@
                 Text="Unity Commander Diagnostics Workbench" />
         </Grid>
 
-        <Border
+        <Grid
             Grid.Row="0"
             Grid.RowSpan="3"
-            Width="360"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Stretch"
             Panel.ZIndex="100"
-            Background="{DynamicResource SurfaceBrush}"
-            BorderBrush="{DynamicResource BorderBrush}"
-            BorderThickness="1,0,0,0"
             Visibility="{Binding IsSessionPanelOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
 
+            <!--  Click outside closes the panel  -->
+            <Border Background="Transparent" MouseLeftButtonDown="SessionOverlay_MouseLeftButtonDown" />
 
-            <Grid Margin="18">
+            <Border
+                Width="450"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Stretch"
+                Panel.ZIndex="1"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="1,0,0,0">
 
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
 
-                <!--  Header  -->
-                <Grid Grid.Row="0">
+                <Grid Margin="18">
 
-                    <StackPanel>
-                        <TextBlock
-                            FontSize="20"
-                            FontWeight="SemiBold"
-                            Text="Sessions" />
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
 
-                        <TextBlock
-                            Margin="0,4,0,0"
-                            FontSize="11"
-                            Foreground="{DynamicResource MutedTextBrush}"
-                            Text="Diagnostic sessions" />
-                    </StackPanel>
+                    <!--  Header  -->
+                    <Grid Grid.Row="0">
 
-                    <ToggleButton
-                        Width="28"
-                        Height="28"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Top"
-                        Content="✕"
-                        IsChecked="{Binding IsSessionPanelOpen, Mode=TwoWay}" />
+                        <StackPanel>
+                            <TextBlock
+                                FontSize="20"
+                                FontWeight="SemiBold"
+                                Text="Sessions" />
 
+                            <TextBlock
+                                Margin="0,4,0,0"
+                                FontSize="11"
+                                Foreground="{DynamicResource MutedTextBrush}"
+                                Text="Diagnostic sessions" />
+                        </StackPanel>
+
+                        <ToggleButton
+                            Width="28"
+                            Height="28"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Content="✕"
+                            IsChecked="{Binding IsSessionPanelOpen, Mode=TwoWay}" />
+
+                    </Grid>
+
+                    <!--  Session count  -->
+                    <TextBlock
+                        Grid.Row="1"
+                        Margin="0,20,0,10"
+                        FontSize="11"
+                        Foreground="{DynamicResource MutedTextBrush}"
+                        Text="{Binding Sessions.Count, StringFormat=Sessions ({0})}" />
+
+                    <!--  Session list  -->
+                    <ListBox
+                        Grid.Row="2"
+                        Width="400"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ItemsSource="{Binding Sessions}"
+                        ScrollViewer.VerticalScrollBarVisibility="Auto"
+                        SelectedItem="{Binding SelectedSession, Mode=TwoWay}">
+
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="{x:Type ListBoxItem}">
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Margin" Value="0,0,0,8" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+
+                                <Border
+                                    Padding="12"
+                                    Background="{DynamicResource SurfaceBrush}"
+                                    BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6">
+
+                                    <StackPanel>
+
+                                        <!--  Session name  -->
+                                        <TextBlock
+                                            FontSize="13"
+                                            FontWeight="SemiBold"
+                                            Text="{Binding Name}"
+                                            TextTrimming="CharacterEllipsis" />
+
+                                        <!--  Date and time  -->
+                                        <TextBlock
+                                            Margin="0,5,0,10"
+                                            FontSize="11"
+                                            Foreground="{DynamicResource MutedTextBrush}"
+                                            Text="{Binding StartedAt, StringFormat={}{0:dd MMM yyyy HH:mm}}" />
+
+                                        <!--  Configuration tags  -->
+                                        <ItemsControl Margin="0,0,0,4" ItemsSource="{Binding ConfigurationTags}">
+
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border
+                                                        Margin="0,0,4,4"
+                                                        Padding="5,2"
+                                                        Background="{DynamicResource SurfaceAltBrush}"
+                                                        BorderBrush="{DynamicResource BorderBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="4">
+
+                                                        <TextBlock FontSize="9">
+                                                            <Run Text="{Binding Label}" />
+                                                            <Run Text=": " />
+                                                            <Run FontWeight="SemiBold" Text="{Binding Value}" />
+                                                        </TextBlock>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <!--  Application version  -->
+                                        <TextBlock
+                                            Margin="0,4,0,0"
+                                            FontSize="10"
+                                            Foreground="{DynamicResource MutedTextBrush}"
+                                            Text="{Binding ApplicationVersion, StringFormat=Version {0}}" />
+
+                                        <TextBlock
+                                            Margin="0,2,0,0"
+                                            FontSize="10"
+                                            Foreground="{DynamicResource MutedTextBrush}"
+                                            Text="{Binding GitCommit, StringFormat=Commit {0}}" />
+
+                                    </StackPanel>
+
+                                </Border>
+
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+
+                    </ListBox>
                 </Grid>
-
-                <!--  Session count  -->
-                <TextBlock
-                    Grid.Row="1"
-                    Margin="0,20,0,10"
-                    FontSize="11"
-                    Foreground="{DynamicResource MutedTextBrush}"
-                    Text="{Binding Sessions.Count, StringFormat=Sessions ({0})}" />
-
-                <!--  Session list  -->
-                <ListBox
-                    Grid.Row="2"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    ItemsSource="{Binding Sessions}"
-                    ScrollViewer.VerticalScrollBarVisibility="Auto"
-                    SelectedItem="{Binding SelectedSession, Mode=TwoWay}">
-
-                    <ListBox.ItemContainerStyle>
-                        <Style TargetType="{x:Type ListBoxItem}">
-                            <Setter Property="Padding" Value="0" />
-                            <Setter Property="Margin" Value="0,0,0,8" />
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                        </Style>
-                    </ListBox.ItemContainerStyle>
-
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-
-                            <Border
-                                Padding="12"
-                                Background="{DynamicResource SurfaceBrush}"
-                                BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="6">
-
-                                <StackPanel>
-
-                                    <TextBlock
-                                        FontSize="13"
-                                        FontWeight="SemiBold"
-                                        Text="{Binding Name}"
-                                        TextTrimming="CharacterEllipsis" />
-
-                                    <TextBlock
-                                        Margin="0,7,0,0"
-                                        FontSize="11"
-                                        Foreground="{DynamicResource MutedTextBrush}"
-                                        Text="{Binding StartedAt, StringFormat={}{0:dd MMM yyyy HH:mm}}" />
-
-                                    <TextBlock
-                                        Margin="0,3,0,0"
-                                        FontSize="11"
-                                        Foreground="{DynamicResource MutedTextBrush}"
-                                        Text="{Binding ApplicationVersion, StringFormat=Version {0}}" />
-
-                                    <TextBlock
-                                        Margin="0,3,0,0"
-                                        FontSize="11"
-                                        Foreground="{DynamicResource MutedTextBrush}"
-                                        Text="{Binding GitCommit, StringFormat=Commit {0}}" />
-
-                                </StackPanel>
-
-                            </Border>
-
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-
-                </ListBox>
-
-            </Grid>
-        </Border>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

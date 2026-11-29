@@ -3,6 +3,9 @@ namespace UnityCommander.Diagnostics.Workbench.Models;
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Windows;
+using System.Windows.Input;
+using UnityCommander.Mvvm.Base;
 
 public sealed class PerformanceMeasurementItem
 {
@@ -25,6 +28,8 @@ public sealed class PerformanceMeasurementItem
         Sequence = payload.Sequence;
         Metadata = payload.Metadata;
         FormattedRawJson = payload.FormattedJson;
+
+        CopyRawJsonCommand = new RelayCommand(CopyRawJson);
     }
 
     public DateTime Timestamp { get; }
@@ -48,6 +53,8 @@ public sealed class PerformanceMeasurementItem
     public bool HasMetadata => Metadata.Count > 0;
 
     public string FormattedRawJson { get; }
+
+    public ICommand CopyRawJsonCommand { get; }
 
     private static ParsedPayload ParsePayload(string? payloadJson)
     {
@@ -133,6 +140,11 @@ public sealed class PerformanceMeasurementItem
         return value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
+    }
+
+    private void CopyRawJson()
+    {
+        Clipboard.SetText(FormattedRawJson);
     }
 
     private static string FormatValue(JsonElement value)

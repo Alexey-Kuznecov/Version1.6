@@ -1,7 +1,4 @@
 ﻿
-using Newtonsoft.Json.Linq;
-using NLog.Filters;
-
 namespace UnityCommander.Diagnostics.Tracing
 {
     public sealed class DiagnosticTraceStore : IDiagnosticTraceStore

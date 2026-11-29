@@ -3,10 +3,12 @@ using Prism.Ioc;
 using Prism.Modularity;
 using System;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using UnityCommander.Abstractions.Keyboard;
 using UnityCommander.Bootstrap;
+using UnityCommander.Common.Diagnostic;
 using UnityCommander.Common.Styling;
 using UnityCommander.Dependencies;
 using UnityCommander.Diagnostics.Abstraction;
@@ -185,12 +187,18 @@ namespace UnityCommander
             {
                 _diagnosticsRecorder = Container.Resolve<IDiagnosticsRecorder>();
 
+                var configuration = new DiagnosticSessionConfiguration(
+                    Environment: "Debug",
+                    FileAccessMode: "Hybrid",
+                    ThumbnailsEnabled: true,
+                    DynamicColumnsEnabled: true);
+
                 var sessionInfo = new DiagnosticSessionInfo(
-                    "Development",
+                    "Hybrid — Thumbnails ON",
                     typeof(App).Assembly.GetName().Version?.ToString()
                         ?? "Unknown",
                     null,
-                    "Debug");
+                    JsonSerializer.Serialize(configuration));
 
                 Task.Run(async () =>
                 {

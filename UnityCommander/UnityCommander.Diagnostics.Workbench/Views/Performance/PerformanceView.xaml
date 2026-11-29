@@ -86,20 +86,44 @@
                         BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="0,0,0,1"
                         CornerRadius="7,7,0,0">
-                        <DockPanel VerticalAlignment="Center">
-                            <TextBlock FontWeight="SemiBold" Text="Operations" />
+
+                        <Grid VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
                             <TextBlock
-                                DockPanel.Dock="Right"
+                                Grid.Column="0"
+                                FontWeight="SemiBold"
+                                Text="Operations" />
+
+                            <TextBlock
+                                Grid.Column="1"
+                                Margin="12,0"
+                                VerticalAlignment="Center"
                                 FontSize="10"
                                 Foreground="{DynamicResource MutedTextBrush}"
-                                Text="Name · calls · duration statistics" />
-                        </DockPanel>
+                                Text="Name · calls · duration statistics"
+                                TextAlignment="Right" />
+
+                            <Button
+                                Grid.Column="2"
+                                Width="100"
+                                Padding="8,3"
+                                Command="{Binding CopyAllOperationsCommand}"
+                                Content="Copy All" />
+                        </Grid>
                     </Border>
                     <DataGrid
                         Grid.Row="1"
                         Margin="0,0,0,1"
+                        ClipboardCopyMode="IncludeHeader"
                         ItemsSource="{Binding FilteredOperations}"
-                        SelectedItem="{Binding SelectedOperation}">
+                        SelectedItem="{Binding SelectedOperation}"
+                        SelectionMode="Extended"
+                        SelectionUnit="FullRow">
                         <DataGrid.Columns>
                             <DataGridTextColumn
                                 Width="2.1*"
@@ -132,12 +156,30 @@
                 Style="{StaticResource PanelBorder}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource SectionTitle}" Text="Operation details" />
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Style="{StaticResource SectionTitle}"
+                                Text="Operation details" />
+
+                            <Button
+                                Grid.Column="1"
+                                Padding="10,5"
+                                Command="{Binding CopyOperationDetailsCommand}"
+                                Content="Copy All Details" />
+                        </Grid>
+
                         <TextBlock
                             FontSize="17"
                             FontWeight="SemiBold"
                             Text="{Binding SelectedOperation.Operation}"
                             TextWrapping="Wrap" />
+
                         <TextBlock
                             Margin="0,3,0,14"
                             FontSize="11"
@@ -174,7 +216,29 @@
                             </StackPanel>
                         </UniformGrid>
 
-                        <TextBlock Style="{StaticResource SectionTitle}" Text="Slow measurements" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="Slow measurements" />
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button
+                                    Margin="0,0,6,0"
+                                    Padding="8,3"
+                                    Command="{Binding CopySequenceCommand}"
+                                    Content="Copy Sequence" />
+
+                                <Button
+                                    Padding="8,3"
+                                    Command="{Binding CopyAllRawJsonCommand}"
+                                    Content="Copy All Raw JSON" />
+                            </StackPanel>
+                        </Grid>
+
                         <ItemsControl ItemsSource="{Binding SlowMeasurements}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -205,6 +269,7 @@
                                                         FontSize="10"
                                                         Foreground="{DynamicResource MutedTextBrush}"
                                                         Text="{Binding SequenceLabel}" />
+
                                                 </StackPanel>
 
                                                 <Border
@@ -279,26 +344,37 @@
 
                                             <!--  Raw JSON  -->
 
-                                            <Expander
-                                                Margin="0,8,0,0"
-                                                FontSize="11"
-                                                Header="Raw JSON">
+                                            <Grid Margin="0,8,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
 
-                                                <TextBox
-                                                    MaxHeight="220"
-                                                    Margin="0,6,0,0"
-                                                    AcceptsReturn="True"
-                                                    Background="Transparent"
-                                                    BorderThickness="0"
-                                                    FontFamily="Consolas"
-                                                    FontSize="10"
-                                                    HorizontalScrollBarVisibility="Disabled"
-                                                    IsReadOnly="True"
-                                                    Text="{Binding FormattedRawJson, Mode=OneWay}"
-                                                    TextWrapping="Wrap"
-                                                    VerticalScrollBarVisibility="Auto" />
+                                                <Expander FontSize="11" Header="Raw JSON">
 
-                                            </Expander>
+                                                    <TextBox
+                                                        MaxHeight="220"
+                                                        Margin="0,6,0,0"
+                                                        AcceptsReturn="True"
+                                                        Background="Transparent"
+                                                        BorderThickness="0"
+                                                        FontFamily="Consolas"
+                                                        FontSize="10"
+                                                        HorizontalScrollBarVisibility="Disabled"
+                                                        IsReadOnly="True"
+                                                        Text="{Binding FormattedRawJson, Mode=OneWay}"
+                                                        TextWrapping="Wrap"
+                                                        VerticalScrollBarVisibility="Auto" />
+                                                </Expander>
+
+                                                <Button
+                                                    Grid.Column="1"
+                                                    Margin="8,0,0,0"
+                                                    Padding="8,3"
+                                                    VerticalAlignment="Top"
+                                                    Command="{Binding CopyRawJsonCommand}"
+                                                    Content="Copy JSON" />
+                                            </Grid>
 
                                         </StackPanel>
                                     </Border>
