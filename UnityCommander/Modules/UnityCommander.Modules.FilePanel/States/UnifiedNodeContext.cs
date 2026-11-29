@@ -56,6 +56,53 @@ namespace UnityCommander.Modules.FilePanel.States
 
         public Guid TabId => File.TabId;
 
+        public double ThumbnailScale => ThumbnailItemWidth / 122.0;
+
+        public double ThumbnailCardWidth => 110 * ThumbnailScale;
+
+        public double ThumbnailCardHeight => 120 * ThumbnailScale;
+
+        public double ThumbnailSpacing => 6 * ThumbnailScale;
+
+        public double ThumbnailPadding => 8 * ThumbnailScale;
+
+        public double ThumbnailContentSize => 86 * ThumbnailScale;
+
+        public double ThumbnailIconSize => 48 * ThumbnailScale;
+
+        public double ThumbnailTextWidth => 80 * ThumbnailScale;
+
+        public double ThumbnailTextMargin => 8 * ThumbnailScale;
+
+        private double _thumbnailItemHeight = 132;
+
+        public double ThumbnailItemHeight
+        {
+            get => _thumbnailItemHeight;
+            set => SetProperty(ref _thumbnailItemHeight, value);
+        }
+
+        private double _thumbnailItemWidth = 122;
+
+        public double ThumbnailItemWidth
+        {
+            get => _thumbnailItemWidth;
+            set
+            {
+                if (SetProperty(ref _thumbnailItemWidth, value))
+                {
+                    RaisePropertyChanged(nameof(ThumbnailScale));
+                    RaisePropertyChanged(nameof(ThumbnailContentSize));
+                    RaisePropertyChanged(nameof(ThumbnailIconSize));
+                    RaisePropertyChanged(nameof(ThumbnailTextWidth));
+                    RaisePropertyChanged(nameof(ThumbnailCardHeight));
+                    RaisePropertyChanged(nameof(ThumbnailCardWidth));
+                    RaisePropertyChanged(nameof(ThumbnailSpacing));
+                    RaisePropertyChanged(nameof(ThumbnailPadding));
+                }
+            }
+        }
+
         public bool IsUnified { get; set; }
 
         public string Current { get; set; }

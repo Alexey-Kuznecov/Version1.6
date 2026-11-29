@@ -1,5 +1,6 @@
 ﻿
 using System;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -164,6 +165,16 @@ public sealed class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
             (int)Math.Floor(
                 (width + HorizontalSpacing) /
                 Math.Max(1, ItemWidth + HorizontalSpacing)));
+
+        Debug.WriteLine(
+           $"[VWP] Measure | " +
+           $"AvailableWidth={availableSize.Width:F2} | " +
+           $"Width={width:F2} | " +
+           $"Columns={_columns} | " +
+           $"ScrollBar={ScrollOwner?.ComputedVerticalScrollBarVisibility} | " +
+           $"ScrollBarSetting={ScrollOwner?.VerticalScrollBarVisibility} | " +
+           $"ScrollViewerWidth={ScrollOwner?.ActualWidth:F2} | " +
+           $"ViewportWidth={ScrollOwner?.ViewportWidth:F2}");
 
         var rowHeight = ItemHeight + VerticalSpacing;
 
