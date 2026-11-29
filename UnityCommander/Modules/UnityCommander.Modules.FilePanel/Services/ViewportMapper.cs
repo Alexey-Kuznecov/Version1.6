@@ -1,6 +1,5 @@
 ﻿
 using System;
-using System.Collections.Generic;
 using UnityCommander.Diagnostics.Tracing;
 using Prism.Ioc;
 
@@ -24,19 +23,12 @@ namespace UnityCommander.Modules.FilePanel.Services
             int start = (int)offset;
             int end = start + (int)Math.Ceiling(viewport);
 
-            //_trace?.Write(
-            //      "ViewportMapper",
-            //      "RangeUpdated",
-            //      new Dictionary<string, object?>
-            //      {
-            //          ["Offset"] = offset,
-            //          ["Viewport"] = viewport,
-            //          ["Start"] = start,
-            //          ["End"] = end + 1
-            //      });
-
-
             RangeChanged?.Invoke(start, end + 1);
+        }
+
+        public void UpdateRange(int start, int end)
+        {
+            RangeChanged?.Invoke(start, end);
         }
     }
 }

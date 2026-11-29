@@ -4,6 +4,7 @@ using AvalonDock.Layout;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows;
 using UnityCommander.Services.Interfaces;
 
 namespace UnityCommander.Services
@@ -20,18 +21,21 @@ namespace UnityCommander.Services
 
         public IReadOnlyCollection<Guid> GetVisibleTabs()
         {
-            var panes = GetDocumentPanes();
-            var (activePane, activeDocument) = GetActiveDocument(panes);
+            return Application.Current.Dispatcher.Invoke(() =>
+            {
+                var panes = GetDocumentPanes();
+                var (activePane, activeDocument) = GetActiveDocument(panes);
 
-            return panes
-                .Select(pane => GetVisibleDocument(
-                    pane,
-                    activePane,
-                    activeDocument))
-                .Select(GetTabId)
-                .Where(tabId => tabId.HasValue)
-                .Select(tabId => tabId!.Value)
-                .ToList();
+                return panes
+                    .Select(pane => GetVisibleDocument(
+                        pane,
+                        activePane,
+                        activeDocument))
+                    .Select(GetTabId)
+                    .Where(tabId => tabId.HasValue)
+                    .Select(tabId => tabId!.Value)
+                    .ToList();
+            });
         }
 
         private IReadOnlyCollection<LayoutDocumentPane> GetDocumentPanes()

@@ -4,19 +4,17 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
 using UnityCommander.Abstractions.Background;
 using UnityCommander.Abstractions.Columns;
 using UnityCommander.Abstractions.IO;
 using UnityCommander.Abstractions.Panels;
-using UnityCommander.Abstractions.Thumbnail;
 using UnityCommander.Modules.FilePanel.Columns;
 using UnityCommander.Modules.FilePanel.States;
 using UnityCommander.Services.Interfaces;
 
 namespace UnityCommander.Modules.FilePanel.Services
 {
-    public sealed class VisibleItemUpdateService : IBackgroundService
+    public sealed class DynamicColumnUpdateService : IBackgroundService, IUiBackgroundService
     {
         private readonly NodeContextRegistry _contexts;
 
@@ -38,22 +36,16 @@ namespace UnityCommander.Modules.FilePanel.Services
 
         private readonly IVisibleTabResolver _visibleTabResolver;
 
-        private IThumbnailService _thumbnailService;
-
-        private CancellationToken _cancellationToken;
-
-        public VisibleItemUpdateService(
+        public DynamicColumnUpdateService(
             IColumnRegistry registry,
             NodeContextRegistry contexts,
             IVisibleTabResolver visibleTabResolver, 
-            IFileActivityService activityService,
-            IThumbnailService thumbnailService)
+            IFileActivityService activityService)
         {
             _activityService = activityService;
             _registry = registry;
             _contexts = contexts;
             _visibleTabResolver = visibleTabResolver;
-            _thumbnailService = thumbnailService;
         }
 
         public async Task RunAsync(CancellationToken token)
@@ -62,13 +54,6 @@ namespace UnityCommander.Modules.FilePanel.Services
                 return;
 
             IsRunning = true;
-
-            _cancellationToken = token;
-
-            foreach (var context in _contexts.UnifiedContexts)
-            {
-                Subscribe(context);
-            }
 
             try
             {
@@ -86,15 +71,8 @@ namespace UnityCommander.Modules.FilePanel.Services
                             ctx.ScrollService?.GetVisibleItems()?.ToList()
                             ?? [];
 
-                        var thumbnailsTask =
-                            RefreshThumbnailsAsync(
-                                visibleItems,
-                                token);
-
                         RefreshDynamicColumns(
                             visibleItems);
-
-                        await thumbnailsTask;
                     }
 
                     await Task.Delay(50, token);
@@ -102,11 +80,6 @@ namespace UnityCommander.Modules.FilePanel.Services
             }
             finally
             {
-                foreach (var context in _contexts.UnifiedContexts)
-                {
-                    Unsubscribe(context);
-                }
-
                 IsRunning = false;
             }
         }
@@ -158,39 +131,6 @@ namespace UnityCommander.Modules.FilePanel.Services
                     item.Cell.OutputOrder = 0;
                 }
             }
-        }
-
-        private async Task RefreshThumbnailsAsync(
-            List<IDirectoryItem> visibleItems,
-            CancellationToken token)
-        {
-            var tasks = visibleItems
-                .Where(item => item.Thumbnail is null)
-                .Select(item => LoadThumbnailAsync(item, token))
-                .ToList();
-
-            await Task.WhenAll(tasks);
-        }
-
-        private async Task LoadThumbnailAsync(
-            IDirectoryItem item,
-            CancellationToken token)
-        {
-            var thumbnail = await _thumbnailService.GetAsync(
-                item.Path,
-                new ThumbnailRequest(128),
-                token);
-
-            if (thumbnail is null)
-                return;
-
-            await Application.Current.Dispatcher.InvokeAsync(() =>
-            {
-                if (item.Thumbnail is null)
-                {
-                    item.Thumbnail = thumbnail;
-                }
-            });
         }
 
         private Task RefreshFilesAsync(FileNodeContext ctx)
@@ -312,25 +252,6 @@ namespace UnityCommander.Modules.FilePanel.Services
                 return (int)column.UpdatePriority;
 
             return (int)ColumnUpdatePriority.Normal;
-        }
-
-        private void Subscribe(UnifiedNodeContext context)
-        {
-            context.ItemsAdded += OnItemsAdded;
-        }
-
-        private void Unsubscribe(UnifiedNodeContext context)
-        {
-            context.ItemsAdded -= OnItemsAdded;
-        }
-
-        private void OnItemsAdded(
-            UnifiedNodeContext context,
-            IReadOnlyList<IDirectoryItem> items)
-        {
-            _ = RefreshThumbnailsAsync(
-                items.ToList(),
-                _cancellationToken);
         }
 
         public Task StopAsync()

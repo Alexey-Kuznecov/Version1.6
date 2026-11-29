@@ -1,12 +1,13 @@
 ﻿
+using Prism.Ioc;
 using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using UnityCommander.Controls;
 using UnityCommander.Diagnostics.Tracing;
 using UnityCommander.Modules.FilePanel.Services;
-using Prism.Ioc;
 
 namespace UnityCommander.Modules.FilePanel.Behaviors
 {
@@ -22,23 +23,57 @@ namespace UnityCommander.Modules.FilePanel.Behaviors
         public static void SetEnable(DependencyObject obj, bool value)
             => obj.SetValue(EnableProperty, value);
 
-
         public static readonly DependencyProperty ViewportTargetProperty =
             DependencyProperty.RegisterAttached(
                 "ViewportTarget",
                 typeof(object),
                 typeof(ScrollBehavior),
                 new PropertyMetadata(null));
-       
-        public static void SetViewportTarget(DependencyObject obj, IViewportHost value)
+
+        public static void SetViewportTarget(
+            DependencyObject obj,
+            IViewportHost value)
             => obj.SetValue(ViewportTargetProperty, value);
 
         public static IViewportHost GetViewportTarget(DependencyObject obj)
             => (IViewportHost)obj.GetValue(ViewportTargetProperty);
 
-#pragma warning disable CS8632 // Аннотацию для ссылочных типов, допускающих значения NULL, следует использовать в коде только в контексте аннотаций "#nullable".
-        private static IDiagnosticTrace? _trace = ContainerLocator.Container.Resolve<IDiagnosticTrace>();
-#pragma warning restore CS8632 // Аннотацию для ссылочных типов, допускающих значения NULL, следует использовать в коде только в контексте аннотаций "#nullable".
+        private static readonly DependencyProperty StateProperty =
+            DependencyProperty.RegisterAttached(
+                "State",
+                typeof(ScrollBehaviorState),
+                typeof(ScrollBehavior),
+                new PropertyMetadata(null));
+
+        private sealed class ScrollBehaviorState
+        {
+            public ScrollViewer ScrollViewer { get; set; }
+
+            public VirtualizingWrapPanel WrapPanel { get; set; }
+
+            public IViewportHost Target { get; set; }
+
+            public RoutedEventHandler LoadedHandler { get; set; }
+
+            public RoutedEventHandler UnloadedHandler { get; set; }
+
+            public ScrollChangedEventHandler ScrollChangedHandler { get; set; }
+
+            public Action<int, int> VisibleRangeChangedHandler { get; set; }
+
+            public void Detach()
+            {
+                if (ScrollViewer != null && ScrollChangedHandler != null)
+                    ScrollViewer.ScrollChanged -= ScrollChangedHandler;
+
+                if (WrapPanel != null && VisibleRangeChangedHandler != null)
+                    WrapPanel.VisibleRangeChanged -= VisibleRangeChangedHandler;
+
+                ScrollViewer = null;
+                WrapPanel = null;
+                Target = null;
+            }
+        }
 
         private static void OnEnableChanged(
             DependencyObject d,
@@ -47,57 +82,142 @@ namespace UnityCommander.Modules.FilePanel.Behaviors
             if (d is not ListView listView)
                 return;
 
-            listView.Loaded += (_, __) =>
+            if ((bool)e.NewValue)
             {
-                var scrollViewer = GetScrollViewer(listView);
-                var target = GetViewportTarget(listView);
+                var state = new ScrollBehaviorState();
 
-                if (scrollViewer == null || target == null)
+                state.LoadedHandler = (_, _) =>
+                    Attach(listView, state);
+
+                state.UnloadedHandler = (_, _) =>
+                    state.Detach();
+
+                listView.Loaded += state.LoadedHandler;
+                listView.Unloaded += state.UnloadedHandler;
+
+                listView.SetValue(StateProperty, state);
+
+                if (listView.IsLoaded)
+                    Attach(listView, state);
+            }
+            else
+            {
+                if (listView.GetValue(StateProperty) is not ScrollBehaviorState state)
                     return;
 
-                void UpdateViewport()
+                listView.Loaded -= state.LoadedHandler;
+                listView.Unloaded -= state.UnloadedHandler;
+
+                state.Detach();
+
+                listView.ClearValue(StateProperty);
+            }
+        }
+
+        private static void Attach(
+            ListView listView,
+            ScrollBehaviorState state)
+        {
+            state.Detach();
+
+            listView.Dispatcher.BeginInvoke(
+                new Action(() =>
                 {
-                    target.Mapper.Update(
-                        scrollViewer.VerticalOffset,
-                        scrollViewer.ViewportHeight);
+                    if (!listView.IsLoaded)
+                        return;
 
-                    //Debug.WriteLine(
-                    //    $"Viewport: {scrollViewer.ViewportHeight}, " +
-                    //    $"Offset: {scrollViewer.VerticalOffset}, " +
-                    //    $"ActualHeight: {scrollViewer.ActualHeight}");
+                    var scrollViewer = GetScrollViewer(listView);
+                    var target = GetViewportTarget(listView);
 
-                    //_trace?.Write(
-                    //    "Viewport",
-                    //    "ScrollChanged",
-                    //    new Dictionary<string, object?>
-                    //    {
-                    //        ["Mode"] = target is UnifiedNodeContext ? "Unified" : "Split",
-                    //        ["Offset"] = scrollViewer.VerticalOffset,
-                    //        ["Viewport"] = scrollViewer.ViewportHeight,
-                    //        ["ActualHeight"] = scrollViewer.ActualHeight
-                    //    });
-                }
+                    if (scrollViewer == null || target == null)
+                        return;
 
-                scrollViewer.ScrollChanged += (_, __) =>
-                {
-                    UpdateViewport();
-                };
+                    state.ScrollViewer = scrollViewer;
+                    state.Target = target;
 
-                listView.Dispatcher.BeginInvoke(
-                    UpdateViewport,
-                    DispatcherPriority.Loaded);
-            };
+                    var wrapPanel =
+                        FindVisualChild<VirtualizingWrapPanel>(listView);
+
+                    if (wrapPanel != null)
+                    {
+                        state.WrapPanel = wrapPanel;
+
+                        state.VisibleRangeChangedHandler = (start, end) =>
+                        {
+                            if (ReferenceEquals(
+                                GetViewportTarget(listView),
+                                state.Target))
+                            {
+                                state.Target.Mapper.UpdateRange(start, end);
+                            }
+                        };
+
+                        wrapPanel.VisibleRangeChanged +=
+                            state.VisibleRangeChangedHandler;
+
+                        // Передаем уже вычисленный диапазон.
+                        state.Target.Mapper.UpdateRange(
+                            wrapPanel.FirstVisibleIndex,
+                            wrapPanel.LastVisibleIndex + 1);
+                    }
+                    else
+                    {
+                        // Обычный ListView: прежняя логика.
+                        state.ScrollChangedHandler = (_, _) =>
+                        {
+                            if (!ReferenceEquals(
+                                GetViewportTarget(listView),
+                                state.Target))
+                            {
+                                return;
+                            }
+
+                            state.Target.Mapper.Update(
+                                scrollViewer.VerticalOffset,
+                                scrollViewer.ViewportHeight);
+                        };
+
+                        scrollViewer.ScrollChanged +=
+                            state.ScrollChangedHandler;
+
+                        state.Target.Mapper.Update(
+                            scrollViewer.VerticalOffset,
+                            scrollViewer.ViewportHeight);
+                    }
+                }),
+                DispatcherPriority.Loaded);
+        }
+
+        private static T FindVisualChild<T>(DependencyObject parent)
+            where T : DependencyObject
+        {
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+
+                if (child is T result)
+                    return result;
+
+                var descendant = FindVisualChild<T>(child);
+
+                if (descendant != null)
+                    return descendant;
+            }
+
+            return null;
         }
 
         public static ScrollViewer GetScrollViewer(DependencyObject obj)
         {
-            if (obj is ScrollViewer sv)
-                return sv;
+            if (obj is ScrollViewer scrollViewer)
+                return scrollViewer;
 
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(obj); i++)
             {
                 var child = VisualTreeHelper.GetChild(obj, i);
+
                 var result = GetScrollViewer(child);
+
                 if (result != null)
                     return result;
             }
@@ -105,11 +225,10 @@ namespace UnityCommander.Modules.FilePanel.Behaviors
             return null;
         }
 
-        public static event Action<int, int>? ScrollChanged;
+        public static event Action<int, int> ScrollChanged;
 
-        public static void InitializeIDiagnostic(IDiagnosticTrace? diagnostic)
+        public static void InitializeIDiagnostic(IDiagnosticTrace diagnostic)
         {
-            //_trace = diagnostic;
         }
     }
 }

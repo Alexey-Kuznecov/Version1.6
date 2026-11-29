@@ -135,6 +135,8 @@ namespace UnityCommander.Dependencies
             // Старт приложения: точка инициализации всей системы при запуске
             registry.RegisterSingleton<AppInitializer>();
 
+            registry.RegisterSingleton<IBackgroundService, DynamicColumnUpdateService>();
+            registry.RegisterSingleton<IBackgroundService, ThumbnailUpdateService>();
             registry.RegisterSingleton<IBackgroundService, DirectoryChangeService>();
             registry.RegisterSingleton<IBackgroundService, CopyMonitorService>();
             registry.RegisterSingleton<IBackgroundService, FileIndexBackgroundService>();

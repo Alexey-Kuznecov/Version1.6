@@ -75,8 +75,6 @@ namespace UnityCommander.Modules.BottomPanel.ViewModels
 
         private bool _disposed;
 
-        private PreviewMode _selectedPreviewMode;
-
         public string? FilePath
         {
             get => _filePath;
@@ -196,25 +194,10 @@ namespace UnityCommander.Modules.BottomPanel.ViewModels
             _tabStates = tabStates;
             _activeTabContext = activeTabContext;
 
-            //FollowActivePanelCommand = new DelegateCommand(FollowActivePanel);
-
-            //PinFileCommand = new DelegateCommand(
-            //    () =>
-            //    {
-            //        var path = GetPreviewSourcePath();ы
-
-            //        if (!string.IsNullOrWhiteSpace(path))
-            //            PinFile(path);
-            //    });
-
-            //UnpinFileCommand = new DelegateCommand(UnpinFile);
-
             _panelRegistry.ActiveTabChanged += OnActiveTabChanged;
 
             _logger.Info(
                 $"PreviewViewModel created: InstanceId={instanceId}");
-
-            //UpdatePreviewSource();
         }
 
         #region Panel and selection
@@ -256,8 +239,6 @@ namespace UnityCommander.Modules.BottomPanel.ViewModels
 
             if (_selectionManager != null)
                 _selectionManager.SelectionChanged += OnSelectionChanged;
-
-            //OnSelectionChanged();
         }
 
         private void OnCurrentPathChanged(string path)
@@ -306,19 +287,11 @@ namespace UnityCommander.Modules.BottomPanel.ViewModels
 
         private Task RefreshPreviewAsync()
         {
-            _logger.Info(
-              $"RefreshPreviewAsync: Instance={_stateId}, " +
-                $"Mode={_sessionState.Mode}, " +
-                $"PreviewPanel={_sessionState.PanelId}, " +
-                $"contentId={_contentId}");
-
             if (_disposed)
                 return Task.CompletedTask;
 
            var path = GetPreviewSourcePath();
 
-            // Повторное уведомление для того же файла
-            // не должно запускать повторную обработку.
             if (string.Equals(_requestedPath, path, StringComparison.OrdinalIgnoreCase)
                 && (IsLoading || _previewResult != null || IsUnsupported))
             {
@@ -683,11 +656,6 @@ namespace UnityCommander.Modules.BottomPanel.ViewModels
             _sessionState.Mode = PreviewMode.FollowActivePanel;
             _sessionState.PanelId = null;
             _sessionState.PinnedPath = null;
-
-            //_logger.Info($"[Preview] FollowActivePanel");
-            //_logger.Info($"[Preview] ActiveTabId: {_activeTabContext.ActiveTabId}");
-            //_logger.Info($"[Preview] ActiveTab: {_activeTabContext.Active?.TabId}");
-            //_logger.Info($"[Preview] ActivePath: {_activeTabContext.CurrentPath}");
 
             UpdatePreviewSource();
         }

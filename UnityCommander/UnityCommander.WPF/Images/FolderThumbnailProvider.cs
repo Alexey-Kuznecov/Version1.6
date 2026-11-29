@@ -89,18 +89,29 @@ namespace UnityCommander.WPF.Images
             ThumbnailRequest request,
             CancellationToken token)
         {
-            var candidates = await GetCandidatesAsync(
-                path,
-                token);
+            var candidates = await GetCandidatesAsync(path, token);
 
             if (candidates.Count == 0)
                 return null;
 
-            var tasks = candidates.Select(
-                 file => _shell.ExtractAsync(
-                     file,
-                     request.Size,
-                     token));
+            using var semaphore = new SemaphoreSlim(4, 4);
+
+            var tasks = candidates.Select(async file =>
+            {
+                await semaphore.WaitAsync(token);
+
+                try
+                {
+                    return await _shell.ExtractAsync(
+                        file,
+                        request.Size,
+                        token);
+                }
+                finally
+                {
+                    semaphore.Release();
+                }
+            });
 
             var results = await Task.WhenAll(tasks);
 

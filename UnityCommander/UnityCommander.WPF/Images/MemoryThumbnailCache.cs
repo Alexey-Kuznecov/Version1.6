@@ -1,7 +1,6 @@
 ﻿
 using System.Collections.Concurrent;
 using UnityCommander.Abstractions.Thumbnail;
-using UnityCommander.Diagnostics.Tracing;
 
 namespace UnityCommander.WPF.Images
 {
@@ -12,20 +11,15 @@ namespace UnityCommander.WPF.Images
 
         private readonly ConcurrentQueue<string> _order = new();
 
-        private readonly IDiagnosticTrace _trace;
-
         private readonly int _maxItems;
 
         public int Priority => 100;
 
-        public MemoryThumbnailCache(
-            IDiagnosticTrace trace,
-            int maxItems = 256)
+        public MemoryThumbnailCache(int maxItems = 256)
         {
             if (maxItems <= 0)
                 throw new ArgumentOutOfRangeException(nameof(maxItems));
 
-            _trace = trace;
             _maxItems = maxItems;
         }
 
@@ -33,35 +27,11 @@ namespace UnityCommander.WPF.Images
             string key,
             CancellationToken token)
         {
-            using var trace = _trace.Begin(
-                "thumbnail.cache.memory",
-                "get",
-                DiagnosticTraceData.Of(
-                    ("key", key)));
+            token.ThrowIfCancellationRequested();
 
-            try
-            {
-                token.ThrowIfCancellationRequested();
+            _items.TryGetValue(key, out var result);
 
-                bool found = _items.TryGetValue(
-                    key,
-                    out ThumbnailResult? result);
-
-                trace.Complete(
-                    DiagnosticTraceData.Of(
-                        ("hit", found),
-                        ("itemCount", _items.Count),
-                        ("width", result?.Width),
-                        ("height", result?.Height),
-                        ("pngBytes", result?.PngData.Length)));
-
-                return Task.FromResult(result);
-            }
-            catch (Exception exception)
-            {
-                trace.Fail(exception);
-                throw;
-            }
+            return Task.FromResult(result);
         }
 
         public Task SetAsync(
@@ -69,53 +39,25 @@ namespace UnityCommander.WPF.Images
             ThumbnailResult value,
             CancellationToken token)
         {
-            using var trace = _trace.Begin(
-                "thumbnail.cache.memory",
-                "set",
-                DiagnosticTraceData.Of(
-                    ("key", key),
-                    ("width", value.Width),
-                    ("height", value.Height),
-                    ("pngBytes", value.PngData.Length)));
+            token.ThrowIfCancellationRequested();
 
-            try
-            {
-                token.ThrowIfCancellationRequested();
-
-                _items[key] = value;
+            if (_items.TryAdd(key, value))
                 _order.Enqueue(key);
+            else
+                _items[key] = value;
 
-                int removedItems = Trim();
+            Trim();
 
-                trace.Complete(
-                    DiagnosticTraceData.Of(
-                        ("itemCount", _items.Count),
-                        ("maxItems", _maxItems),
-                        ("removedItems", removedItems)));
-
-                return Task.CompletedTask;
-            }
-            catch (Exception exception)
-            {
-                trace.Fail(exception);
-                throw;
-            }
+            return Task.CompletedTask;
         }
 
-        private int Trim()
+        private void Trim()
         {
-            int removedItems = 0;
-
             while (_items.Count > _maxItems &&
-                   _order.TryDequeue(out string? key))
+                   _order.TryDequeue(out var key))
             {
-                if (_items.TryRemove(key, out _))
-                {
-                    removedItems++;
-                }
+                _items.TryRemove(key, out _);
             }
-
-            return removedItems;
         }
     }
 }

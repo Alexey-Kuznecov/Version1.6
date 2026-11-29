@@ -7,6 +7,7 @@
     xmlns:commands="clr-namespace:UnityCommander.Modules.FilePanel.Commands"
     xmlns:control="clr-namespace:UnityCommander.Modules.FilePanel.Controls"
     xmlns:controllers="clr-namespace:UnityCommander.Modules.FilePanel.Controllers.DnD"
+    xmlns:controls="clr-namespace:UnityCommander.Controls;assembly=UnityCommander.Controls"
     xmlns:converters="clr-namespace:UnityCommander.Modules.FilePanel.Converters"
     xmlns:cursor="clr-namespace:UnityCommander.WPF.Behaviors;assembly=UnityCommander.WPF"
     xmlns:dd="clr-namespace:UnityCommander.WPF.DragDrop;assembly=UnityCommander.WPF.DragDrop"
@@ -90,13 +91,21 @@
                     dd:DragDrop.IsDragSource="True"
                     dd:DragDrop.IsDropTarget="True"
                     ItemsSource="{Binding Context.Items, Mode=OneWay}"
+                    ScrollViewer.CanContentScroll="True"
                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                     ScrollViewer.VerticalScrollBarVisibility="Auto"
-                    Style="{StaticResource UcThumbnailListViewTemplate}">
+                    Style="{StaticResource UcThumbnailListViewTemplate}"
+                    VirtualizingPanel.IsVirtualizing="True"
+                    VirtualizingPanel.VirtualizationMode="Standard">
 
                     <ListView.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <WrapPanel HorizontalAlignment="Stretch" Orientation="Horizontal" />
+                            <controls:VirtualizingWrapPanel
+                                CacheRows="2"
+                                HorizontalSpacing="0"
+                                ItemHeight="132"
+                                ItemWidth="122"
+                                VerticalSpacing="0" />
                         </ItemsPanelTemplate>
                     </ListView.ItemsPanel>
 

@@ -34,29 +34,8 @@ namespace UnityCommander.Modules.FilePanel.Services
         {
             var items = _source();
 
-            //_trace.Write(
-            //  "ViewportService",
-            //  "GetVisibleItems",
-            //  new Dictionary<string, object?>
-            //  {
-            //      ["Start"] = _start,
-            //      ["End"] = _end,
-            //      ["Count"] = items.Count
-            //  });
-
             for (int i = _start; i < _end && i < items.Count; i++)
             {
-                //_trace.Write(
-                //   "ViewportService",
-                //   "VisibleItem",
-                //   new Dictionary<string, object?>
-                //   {
-                //       ["Index"] = i,
-                //       ["Type"] = items[i]?.GetType().Name,
-                //       ["Path"] = (items[i] as IDirectoryItem)?.Path,
-                //       ["Name"] = (items[i] as IDirectoryItem)?.Name
-                //   });
-
                 yield return items[i];
             }
         }
