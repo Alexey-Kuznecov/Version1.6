@@ -62,14 +62,8 @@ namespace UnityCommander
                 catalog = new ThemeCatalog();
             }
 
-            ThumbnailImageConverter converter;
-
-            using (profiler.Measure("Startup.ThumbnailConverter"))
-            {
-                converter = Container.Resolve<ThumbnailImageConverter>();
-            }
-
-            Resources["ThumbnailImageConverter"] = converter;
+            Resources["ThumbnailImageConverter"] = Container.Resolve<ThumbnailImageConverter>();
+            Resources["SystemIconConverter"] = Container.Resolve<SystemIconConverter>();
 
             using (profiler.Measure("Startup.ThemeInitialization"))
             {

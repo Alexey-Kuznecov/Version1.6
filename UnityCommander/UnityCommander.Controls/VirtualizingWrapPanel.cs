@@ -124,6 +124,8 @@ public sealed class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
 
     public ScrollViewer ScrollOwner { get; set; }
 
+    public int Columns => _columns;
+
     private void NotifyVisibleRangeChanged()
     {
         if (_reportedFirstVisibleIndex == FirstVisibleIndex &&
@@ -165,16 +167,6 @@ public sealed class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
             (int)Math.Floor(
                 (width + HorizontalSpacing) /
                 Math.Max(1, ItemWidth + HorizontalSpacing)));
-
-        Debug.WriteLine(
-           $"[VWP] Measure | " +
-           $"AvailableWidth={availableSize.Width:F2} | " +
-           $"Width={width:F2} | " +
-           $"Columns={_columns} | " +
-           $"ScrollBar={ScrollOwner?.ComputedVerticalScrollBarVisibility} | " +
-           $"ScrollBarSetting={ScrollOwner?.VerticalScrollBarVisibility} | " +
-           $"ScrollViewerWidth={ScrollOwner?.ActualWidth:F2} | " +
-           $"ViewportWidth={ScrollOwner?.ViewportWidth:F2}");
 
         var rowHeight = ItemHeight + VerticalSpacing;
 

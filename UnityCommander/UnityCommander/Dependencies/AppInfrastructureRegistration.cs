@@ -210,6 +210,9 @@ namespace UnityCommander.Dependencies
             registry.RegisterSingleton<ThumbnailImageLoader>();
             registry.RegisterSingleton<ThumbnailImageConverter>();
 
+            registry.RegisterSingleton<SystemIconProvider>();
+            registry.RegisterSingleton<SystemIconConverter>();
+
             registry.RegisterSingleton<IFileLauncher, WindowsFileLauncher>();
         }
     }

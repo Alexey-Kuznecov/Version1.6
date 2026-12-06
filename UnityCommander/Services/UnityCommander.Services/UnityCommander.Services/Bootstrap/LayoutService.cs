@@ -52,7 +52,6 @@ namespace UnityCommander.Services.Bootstrap
         {
             var path = _layoutPath;
             _session = session;
-            _session = session;
 
             try
             {
@@ -63,6 +62,8 @@ namespace UnityCommander.Services.Bootstrap
                 }
 
                 LoadInternal(CreateSerializer(), _layoutPath);
+
+                RemoveOrphanedDocuments();
 
                 if (!IsLayoutSynchronizedWithSession())
                 {
@@ -89,6 +90,29 @@ namespace UnityCommander.Services.Bootstrap
                 }
 
                 CreateDefaultLayout();
+            }
+        }
+
+        private void RemoveOrphanedDocuments()
+        {
+            var manager = _dockingService.GetDockingManager();
+
+            var expectedIds = _session.Panels
+                .SelectMany(panel => panel.Tabs)
+                .Select(tab => tab.TabId)
+                .ToHashSet();
+
+            var orphanedDocuments = manager.Layout
+                .Descendents()
+                .OfType<LayoutDocument>()
+                .Where(document =>
+                    !Guid.TryParse(document.ContentId, out var id) ||
+                    !expectedIds.Contains(id))
+                .ToList();
+
+            foreach (var document in orphanedDocuments)
+            {
+                document.Close();
             }
         }
 

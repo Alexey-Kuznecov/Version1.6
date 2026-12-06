@@ -71,11 +71,23 @@
             <TextBlock Grid.Column="1" Text="{Binding Name, Mode=TwoWay}" />
             <ContentPresenter Grid.Column="0">
                 <ContentPresenter.Content>
-                    <icon:IconRender
-                        Key="{Binding IconKey}"
-                        Width="12"
-                        Height="12"
-                        IconKind="{Binding Kind}" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+
+                        <Image
+                            Grid.Column="0"
+                            Width="16"
+                            Height="16"
+                            Source="{Binding ., Converter={StaticResource SystemIconConverter}}"
+                            Stretch="Uniform" />
+
+                        <TextBlock Grid.Column="1" Text="{Binding Name, Mode=TwoWay}" />
+                    </Grid>
+
                 </ContentPresenter.Content>
             </ContentPresenter>
         </Grid>

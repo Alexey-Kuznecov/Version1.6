@@ -22,6 +22,27 @@ namespace UnityCommander.UI.Helper
             }
         }
 
+        public static T FindVisualChild<T>(DependencyObject parent)
+            where T : DependencyObject
+        {
+            var count = VisualTreeHelper.GetChildrenCount(parent);
+
+            for (var i = 0; i < count; i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+
+                if (child is T result)
+                    return result;
+
+                var nested = FindVisualChild<T>(child);
+
+                if (nested != null)
+                    return nested;
+            }
+
+            return null;
+        }
+
         public static T? FindParent<T>(this DependencyObject? element)
             where T : DependencyObject
         {
