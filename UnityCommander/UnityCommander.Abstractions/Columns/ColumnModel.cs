@@ -46,6 +46,9 @@ namespace UnityCommander.Abstractions.Columns
             }
         }
 
+        public bool CanSort { get; set; } = true;
+        public bool SortFoldersFirst { get; set; } = true;
+
         public int? Order { get; init; }
         public string? SyncGroup { get; init; }
         public bool? ForFiles { get; init; } = true;

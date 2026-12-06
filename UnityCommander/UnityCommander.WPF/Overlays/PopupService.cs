@@ -16,18 +16,30 @@ namespace UnityCommander.WPF.Overlays
             _factory = views;
         }
 
-        public void Show(
+        public void Show<TViewModel>(
             string title,
             FrameworkElement owner,
-            object viewModel,
             PopupPlacement placement = PopupPlacement.Top,
-            bool isPinnable = false)
+            bool isPinnable = false,
+            params object[] parameters)
+        {
+            var view = _factory.Create<TViewModel>(parameters);
+
+            Show(title, owner, view, placement, isPinnable);
+        }
+
+        public void Show(
+           string title,
+           FrameworkElement owner,
+           object viewModel,
+           PopupPlacement placement = PopupPlacement.Top,
+           bool isPinnable = false)
         {
             var view = _factory.Create(viewModel);
 
             Show(title, owner, view, placement, isPinnable);
         }
-       
+
         public void Show<TViewModel>(
             string title,
             FrameworkElement owner,
@@ -43,7 +55,7 @@ namespace UnityCommander.WPF.Overlays
             string title,
             FrameworkElement owner,
             FrameworkElement view,
-            PopupPlacement placement, 
+            PopupPlacement placement,
             bool isPinnable)
         {
             Popup? popup = null;
@@ -56,9 +68,7 @@ namespace UnityCommander.WPF.Overlays
                 isPinnable: isPinnable,
                 close: () =>
                 {
-                    popup?.SetCurrentValue(
-                        Popup.IsOpenProperty,
-                        false);
+                    popup?.SetCurrentValue(Popup.IsOpenProperty, false);
                 },
                 setPinned: pinned =>
                 {
@@ -75,12 +85,8 @@ namespace UnityCommander.WPF.Overlays
                 PlacementTarget = owner,
                 Placement = PlacementMode.Custom,
                 CustomPopupPlacementCallback =
-                  (popupSize, targetSize, offset) =>
-                      PlacePopup(
-                          owner,
-                          popupSize,
-                          targetSize,
-                          placement),
+                    (popupSize, targetSize, offset) =>
+                        PlacePopup(owner, popupSize, targetSize, placement),
                 StaysOpen = false
             };
 

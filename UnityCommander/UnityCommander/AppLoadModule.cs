@@ -212,6 +212,7 @@ namespace UnityCommander
 
             viewRegistry.Register<CreateFolderViewModel, CreateFolderView>();
             viewRegistry.Register<CreateFileViewModel, CreateFileView>();
+            viewRegistry.Register<SortViewModel, SortView>();
         }
 
         private static void RegisterShortcuts(IContainerProvider containerRegistry)

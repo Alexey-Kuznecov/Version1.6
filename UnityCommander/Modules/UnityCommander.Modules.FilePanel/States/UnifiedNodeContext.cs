@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Linq;
 using System.Windows.Input;
 using UnityCommander.Abstractions;
@@ -23,6 +24,8 @@ namespace UnityCommander.Modules.FilePanel.States
 {
     public sealed class UnifiedNodeContext : BindableBase, IContextMenuHost, IViewportHost, IDisposable
     {
+        private FilePanelSortService _sortService;
+
         private readonly IFileLauncher _fileLauncher;
 
         public FolderNodeContext Folder { get; }
@@ -103,6 +106,25 @@ namespace UnityCommander.Modules.FilePanel.States
             }
         }
 
+        private string? _sortColumnId;
+
+        public string? SortColumnId
+        {
+            get => _sortColumnId;
+            private set => SetProperty(ref _sortColumnId, value);
+        }
+
+        private ListSortDirection _sortDirection =
+            ListSortDirection.Ascending;
+
+        public ListSortDirection SortDirection
+        {
+            get => _sortDirection;
+            private set => SetProperty(ref _sortDirection, value);
+        }
+
+        public ICommand SortByColumnCommand { get; }
+
         public bool IsUnified { get; set; }
 
         public string Current { get; set; }
@@ -115,10 +137,13 @@ namespace UnityCommander.Modules.FilePanel.States
              ContextMenuController menu,
              FolderNodeContext folder,
              FileNodeContext file,
-             IFileLauncher fileLauncher)
+             IFileLauncher fileLauncher,
+             FilePanelSortService sortService)
         {
             Folder = folder;
             File = file;
+
+            _sortService = sortService;
 
             OpenCommand = new DelegateCommand<IDirectoryItem>(Open);
            
@@ -126,6 +151,9 @@ namespace UnityCommander.Modules.FilePanel.States
             {
                 menu.Show(this, parameter);
             });
+
+            SortByColumnCommand = 
+                new DelegateCommand<string>(SortByColumn);
 
             ScrollService = new ViewportService<IDirectoryItem>(
                 () => Items);
@@ -173,6 +201,8 @@ namespace UnityCommander.Modules.FilePanel.States
                         Items.Add(item);
                     }
 
+                    ApplySort();
+
                     ItemsAdded?.Invoke(
                         this,
                         addedItems);
@@ -185,6 +215,8 @@ namespace UnityCommander.Modules.FilePanel.States
                         foreach (IDirectoryItem item in e.OldItems)
                             Items.Remove(item);
                     }
+
+                    ApplySort();
 
                     break;
 
@@ -202,6 +234,8 @@ namespace UnityCommander.Modules.FilePanel.States
                                     Items[index] = item;
                             }
                         }
+
+                        ApplySort();
                     }
 
                     break;
@@ -220,6 +254,8 @@ namespace UnityCommander.Modules.FilePanel.States
 
             foreach (var item in File.Files)
                 Items.Add(item);
+
+            ApplySort();
 
             _trace.Write(
                "UnifiedNodeContext",
@@ -268,9 +304,58 @@ namespace UnityCommander.Modules.FilePanel.States
             }
         }
 
+        private void SortByColumn(string? columnId)
+        {
+            if (string.IsNullOrWhiteSpace(columnId))
+                return;
+
+            var column = Columns.FirstOrDefault(
+                x => x.Id == columnId &&
+                     x.IsVisible &&
+                     x.CanSort);
+
+            if (column is null)
+                return;
+
+            var direction =
+                SortColumnId == columnId
+                    ? SortDirection == ListSortDirection.Ascending
+                        ? ListSortDirection.Descending
+                        : ListSortDirection.Ascending
+                    : ListSortDirection.Ascending;
+
+            SetSort(columnId, direction);
+        }
+
+        public void SetSort(
+            string columnId,
+            ListSortDirection direction)
+        {
+            var column = Columns.FirstOrDefault(
+                x => x.Id == columnId &&
+                     x.IsVisible &&
+                     x.CanSort);
+
+            if (column is null)
+                return;
+
+            SortColumnId = columnId;
+            SortDirection = direction;
+
+            ApplySort();
+        }
+
+        private void ApplySort()
+        {
+            _sortService.Sort(
+                Items,
+                Columns,
+                SortColumnId,
+                SortDirection);
+        }
+
         public void Dispose()
         {
-            Mapper.RangeChanged -= ScrollService.SetRange;
             Folder.Folders.CollectionChanged -= OnFoldersChanged;
             File.Files.CollectionChanged -= OnFilesChanged;
             Mapper.RangeChanged -= OnRangeChanged;

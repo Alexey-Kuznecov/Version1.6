@@ -95,7 +95,6 @@
                     ItemsSource="{Binding Context.Items, Mode=OneWay}"
                     ScrollViewer.CanContentScroll="True"
                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                    ScrollViewer.IsDeferredScrollingEnabled="True"
                     ScrollViewer.VerticalScrollBarVisibility="Visible"
                     Style="{StaticResource UcThumbnailListViewTemplate}"
                     VirtualizingPanel.IsVirtualizing="True"
@@ -235,6 +234,7 @@
                 <ListView
                     Padding="0"
                     be:GridViewColumnsBehavior.ColumnDefinitions="{Binding Context.Columns, Mode=Default}"
+                    be:GridViewColumnsBehavior.SortCommand="{Binding Context.SortByColumnCommand}"
                     be:ScrollBehavior.Enable="True"
                     be:ScrollBehavior.ViewportTarget="{Binding Context}"
                     be:SelectionBehavior.EnableSelection="True"

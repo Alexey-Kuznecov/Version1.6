@@ -108,6 +108,7 @@ namespace UnityCommander.Modules.FilePanel.Columns
                         Header = "Ext",
                         //DisplayMemberPath = "Extension",
                         CellTemplateResourceKey = "ColumnExtensionDataTemplate",
+                        SortFoldersFirst = false,
                         Width = 80,
                         Order = 8,
                         SyncGroup = "Ext",
@@ -131,6 +132,7 @@ namespace UnityCommander.Modules.FilePanel.Columns
                         //DisplayMemberPath = "LastAccessTime",
                         CellTemplateResourceKey = "ColumnTextDataTemplate",
                         UpdatePriority = ColumnUpdatePriority.Realtime,
+                        CanSort = false,
                         Width = 100,
                         Order = 3,
                         SyncGroup = "Random",
@@ -190,6 +192,7 @@ namespace UnityCommander.Modules.FilePanel.Columns
                         UpdatePriority = ColumnUpdatePriority.Background,
                         Width = 100,
                         Order = 3,
+                        CanSort = false,
                         SyncGroup = "Random",
                         IsDynamic = true,
                         ColumnValueHandler = f =>

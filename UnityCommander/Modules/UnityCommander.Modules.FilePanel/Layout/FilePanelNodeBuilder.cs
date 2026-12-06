@@ -20,14 +20,15 @@ namespace UnityCommander.Modules.FilePanel.Layout
             var folder = factory.CreateFolderNode();
             var file = factory.CreateFileNode();
             var drive = factory.CreateDriveNode();
-            var header = factory.CreateHeaderNode();
-
+           
             var folderContext = (FolderNodeContext)folder.Context;
             var fileContext = (FileNodeContext)file.Context;
 
             var unified = factory.CreateUnifiedNode(
                 folderContext,
                 fileContext);
+
+            var header = factory.CreateHeaderNode((UnifiedNodeContext)unified.Context);
 
             return new FilePanelNodeSet(
                 folder,

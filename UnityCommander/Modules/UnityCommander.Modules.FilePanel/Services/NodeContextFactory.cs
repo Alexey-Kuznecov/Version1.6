@@ -15,6 +15,7 @@ using UnityCommander.Modules.FilePanel.Controllers;
 using UnityCommander.Modules.FilePanel.Layout;
 using UnityCommander.Modules.FilePanel.States;
 using UnityCommander.Services.Interfaces;
+using UnityCommander.WPF;
 using UnityCommander.WPF.DragDrop;
 using UnityCommander.WPF.Overlays;
 
@@ -36,6 +37,8 @@ namespace UnityCommander.Modules.FilePanel.Services
         private ViewportMapper _scrollMapper;
         private readonly IWindowManager _windowManager;
         private readonly IFileLauncher _fileLauncher;
+        private readonly FilePanelSortService _sortService;
+        private readonly IViewFactory _viewFactory;
 
         public NodeContextFactory(
             FilePanelLayoutController layoutController,
@@ -50,7 +53,9 @@ namespace UnityCommander.Modules.FilePanel.Services
             IWindowManager windowManager,
             IPopupService popupService,
             ActiveTabContext activeTab,
-            IFileLauncher fileLauncher)
+            IFileLauncher fileLauncher, 
+            FilePanelSortService sortService,
+            IViewFactory viewFactory)
         {
             var loggerCreator = Log.GetLoggerCreator();
 
@@ -69,6 +74,8 @@ namespace UnityCommander.Modules.FilePanel.Services
             _creationService = creationService;
             _windowManager = windowManager;
             _fileLauncher = fileLauncher;
+            _sortService = sortService;
+            _viewFactory = viewFactory;
         }
 
         public FolderNodeContext CreateFolderNode()
@@ -106,7 +113,8 @@ namespace UnityCommander.Modules.FilePanel.Services
                 _menu,
                folderNodeContext, 
                fileNodeContext,
-               _fileLauncher);
+               _fileLauncher, 
+               _sortService);
 
             _contextRegistry.Register(ctx);
 
@@ -137,12 +145,13 @@ namespace UnityCommander.Modules.FilePanel.Services
             return ctx;
         }
 
-        public NavigationNodeContext CreateHeaderNode()
+        public NavigationNodeContext CreateHeaderNode(
+            UnifiedNodeContext unifiedContext)
         {
             var ctx = new NavigationNodeContext()
             {
                 Navigation = _navigation,
-                Commands = new ObservableCollection<UICommand>()
+                Commands = new ObservableCollection<UICommand>(),
             };
 
             var navFactory = new NavigationCommandFactory(
@@ -153,7 +162,8 @@ namespace UnityCommander.Modules.FilePanel.Services
                 _navigation, 
                 _selection, 
                 _commands, 
-                _windowManager);
+                _windowManager,
+                _viewFactory);
 
             ctx.Commands.Add(
                navFactory.CreateGoUpCommand(
@@ -212,6 +222,11 @@ namespace UnityCommander.Modules.FilePanel.Services
                     CommandNames.Views.Table,
                     () => true));
 
+            ctx.Commands.Add(
+               navFactory.CreateSortCommand(
+                   CommandNames.Panel.Sort,
+                   () => true,
+                   unifiedContext));
 
             ctx.SelectionManager = _selection;
 

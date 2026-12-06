@@ -79,6 +79,7 @@ namespace UnityCommander.Dependencies
             registry.RegisterSingleton<FilePanelLayoutService>();
             registry.RegisterSingleton<CommandSurfaceEngine>();
             registry.RegisterSingleton<ContextMenuController>();
+            registry.RegisterSingleton<FilePanelSortService>();
             registry.Register<FilePanelNodeSet>();
             registry.Register<TabState>();
         }

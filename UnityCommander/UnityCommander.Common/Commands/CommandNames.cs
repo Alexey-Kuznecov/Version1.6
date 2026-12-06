@@ -97,6 +97,8 @@ namespace UnityCommander.Common.Commands
 
             public const string SelectFilesAll = "panel.file.select.all";
             public const string SelectFoldersAll = "panel.folder.select.all";
+
+            public const string Sort = "panel.sorting";
         }
 
         public static class Views
@@ -104,6 +106,15 @@ namespace UnityCommander.Common.Commands
             public const string Toggle = "view.toggle-layout";
             public const string Thumbnails = "view.show-thumbnails-mode";
             public const string Table = "view.show-table-mode";
+        }
+
+        public static class Sorting
+        {
+            public const string Toggle = "sorting.toggle";
+            public const string ByName = "sorting.by-name";
+            public const string BySize = "sorting.by-size";
+            public const string ByDate = "sorting.by-date";
+            public const string ByType = "sorting.by-type";
         }
 
         public static class ToolBar

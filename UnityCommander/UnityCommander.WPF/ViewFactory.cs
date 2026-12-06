@@ -50,5 +50,36 @@ namespace UnityCommander.WPF
 
             return view;
         }
+
+        public FrameworkElement Create<TViewModel>(params object[] parameters)
+        {
+            var viewModelType = typeof(TViewModel);
+
+            var viewType = _registry.GetView(viewModelType)
+                ?? throw new InvalidOperationException(
+                    $"View is not registered for ViewModel '{viewModelType.Name}'.");
+
+            var provider = _resolver.Resolve("");
+
+            var viewModel = ActivatorUtilities.CreateInstance(
+                provider,
+                viewModelType,
+                parameters);
+
+            var view = (FrameworkElement)Activator.CreateInstance(viewType)!;
+            view.DataContext = viewModel;
+
+            return view;
+        }
+
+        public TViewModel CreateViewModel<TViewModel>(params object[] parameters)
+        {
+            var provider = _resolver.Resolve("");
+
+            return (TViewModel)ActivatorUtilities.CreateInstance(
+                provider,
+                typeof(TViewModel),
+                parameters);
+        }
     }
 }

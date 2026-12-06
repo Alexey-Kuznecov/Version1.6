@@ -31,6 +31,8 @@ namespace UnityCommander.Modules.FilePanel.Columns
                 ForFiles = d.ForFiles,
                 ForFolders = d.ForFolders,
                 ForDrives = d.ForDrives,
+                CanSort = d.CanSort,
+                SortFoldersFirst = d.SortFoldersFirst,
                 ColumnValueHandler = d.ColumnValueHandler
             }).ToList();
 

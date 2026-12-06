@@ -1,0 +1,87 @@
+﻿<UserControl
+    x:Class="UnityCommander.Modules.FilePanel.Views.SortView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:componentModel="clr-namespace:System.ComponentModel;assembly=System"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    d:DesignHeight="260"
+    d:DesignWidth="320"
+    mc:Ignorable="d">
+
+    <Border
+        MinWidth="300"
+        Padding="16"
+        Background="{DynamicResource UcSurfacePrimaryBrush}">
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!--  Заголовок  -->
+            <TextBlock
+                Grid.Row="0"
+                Margin="0,0,0,16"
+                FontSize="16"
+                FontWeight="SemiBold"
+                Foreground="{DynamicResource UcForegroundPrimaryBrush}"
+                Text="Сортировка" />
+
+            <!--  Критерий  -->
+            <StackPanel Grid.Row="1" Margin="0,0,0,14">
+
+                <TextBlock
+                    Margin="0,0,0,6"
+                    Foreground="{DynamicResource UcForegroundSecondaryBrush}"
+                    Text="Сортировать по" />
+
+                <ComboBox
+                    MinHeight="34"
+                    Padding="8,4"
+                    DisplayMemberPath="Header"
+                    ItemContainerStyle="{DynamicResource UcComboBoxItemStyle}"
+                    ItemsSource="{Binding Columns}"
+                    SelectedItem="{Binding SelectedColumn, Mode=TwoWay}"
+                    Style="{DynamicResource UcComboBoxStyle}" />
+            </StackPanel>
+
+            <!--  Направление  -->
+            <StackPanel Grid.Row="2" Margin="0,0,0,18">
+
+                <TextBlock
+                    Margin="0,0,0,6"
+                    Foreground="{DynamicResource UcForegroundSecondaryBrush}"
+                    Text="Направление" />
+
+                <ComboBox
+                    MinHeight="34"
+                    Padding="8,4"
+                    ItemContainerStyle="{DynamicResource UcComboBoxItemStyle}"
+                    SelectedValue="{Binding Direction, Mode=TwoWay}"
+                    SelectedValuePath="Tag"
+                    Style="{DynamicResource UcComboBoxStyle}">
+
+                    <ComboBoxItem Content="По возрастанию" Tag="{x:Static componentModel:ListSortDirection.Ascending}" />
+
+                    <ComboBoxItem Content="По убыванию" Tag="{x:Static componentModel:ListSortDirection.Descending}" />
+
+                </ComboBox>
+            </StackPanel>
+
+            <!--  Применение  -->
+            <Button
+                Grid.Row="3"
+                MinWidth="110"
+                Padding="14,7"
+                HorizontalAlignment="Right"
+                Command="{Binding ApplyCommand}"
+                Content="Применить"
+                Style="{DynamicResource ModernButton}" />
+
+        </Grid>
+    </Border>
+</UserControl>

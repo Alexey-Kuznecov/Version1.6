@@ -6,18 +6,12 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using UnityCommander.Abstractions.Columns;
 using UnityCommander.Modules.FilePanel.Columns;
 
 namespace UnityCommander.Modules.FilePanel.Behaviors
 {
-    /// <summary>
-    /// Поведение для ListView с GridView, позволяющее задавать колонки через коллекцию ColumnModel.
-    /// Сюда включена поддержка:
-    /// - создание и обновление колонок на основе ColumnModel
-    /// - биндинги DisplayMemberPath или CellTemplate
-    /// - синхронизация ширины колонок через SyncGroup
-    /// </summary>
     public static class GridViewColumnsBehavior
     {
         #region Attached Properties
@@ -92,43 +86,68 @@ namespace UnityCommander.Modules.FilePanel.Behaviors
         private static Dictionary<string, Action<double>> GetSyncHandlers(DependencyObject d)
             => (Dictionary<string, Action<double>>)d.GetValue(SyncHandlersProperty);
 
+        public static readonly DependencyProperty SortCommandProperty =
+            DependencyProperty.RegisterAttached(
+                "SortCommand",
+                typeof(ICommand),
+                typeof(GridViewColumnsBehavior),
+                new PropertyMetadata(null));
+
+        public static void SetSortCommand(
+         DependencyObject d,
+         ICommand value)
+        {
+            d.SetValue(SortCommandProperty, value);
+        }
+
+        public static ICommand GetSortCommand(DependencyObject d)
+        {
+            return (ICommand)d.GetValue(SortCommandProperty);
+        }
+
+        private static readonly DependencyProperty HeaderHandlerAttachedProperty =
+            DependencyProperty.RegisterAttached(
+                "HeaderHandlerAttached",
+                typeof(bool),
+                typeof(GridViewColumnsBehavior),
+                new PropertyMetadata(false));
+
         #endregion
 
-        /// <summary>
-        /// Срабатывает, когда коллекция ColumnDefinitions изменяется.
-        /// Здесь создаются новые колонки, обновляются существующие, удаляются ненужные.
-        /// </summary>
         private static void OnColumnDefinitionsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
-            // Проверяем, что объект – ListView
             if (d is not ListView listView) return;
 
-            // Берём новые определения колонок, фильтруем видимые и сортируем по Order
+            if (!(bool)listView.GetValue(HeaderHandlerAttachedProperty))
+            {
+                listView.AddHandler(
+                    GridViewColumnHeader.ClickEvent,
+                    new RoutedEventHandler(OnHeaderClick));
+
+                listView.SetValue(HeaderHandlerAttachedProperty, true);
+            }
+
             var defs = (e.NewValue as IEnumerable<ColumnModel>)?.Where(x => x.IsVisible).OrderBy(x => x.Order).ToList()
                         ?? new List<ColumnModel>();
 
-            // Получаем или создаём GridView
             if (!(listView.View is GridView gridView))
             {
                 gridView = new GridView();
                 listView.View = gridView;
             }
 
-            // Получаем словари, которые хранят соответствия колонок и обработчики
             var map = GetColumnMap(listView) ?? new Dictionary<string, GridViewColumn>();
             var widthHandlers = GetWidthHandlers(listView) ?? new Dictionary<string, EventHandler>();
             var syncHandlers = GetSyncHandlers(listView) ?? new Dictionary<string, Action<double>>();
 
-            // Быстрый доступ к ColumnModel по Id
             var modelLookup = defs.ToDictionary(m => m.Id, m => m);
 
-            // Удаляем колонки, которых больше нет в модели
             var toRemove = map.Keys.Except(modelLookup.Keys).ToList();
+
             foreach (var id in toRemove)
             {
                 if (map.TryGetValue(id, out var oldCol))
                 {
-                    // Снимаем обработчик изменения ширины
                     if (widthHandlers.TryGetValue(id, out var handler))
                     {
                         var dpd = DependencyPropertyDescriptor.FromProperty(GridViewColumn.WidthProperty, typeof(GridViewColumn));
@@ -136,12 +155,8 @@ namespace UnityCommander.Modules.FilePanel.Behaviors
                         widthHandlers.Remove(id);
                     }
 
-                    // Снимаем обработчик синхронизации
                     if (syncHandlers.TryGetValue(id, out var syncHandler))
-                    {
-                        // В реальной архитектуре ColumnSyncService не должен быть ресурсом!
-                        // Здесь оставлено для совместимости со старым кодом
-  
+                    {  
                         ColumnSyncService.UnregisterHandler(modelLookup.ContainsKey(id) ? modelLookup[id].SyncGroup : null, syncHandler);
                         syncHandlers.Remove(id);
                     }
@@ -257,6 +272,44 @@ namespace UnityCommander.Modules.FilePanel.Behaviors
             SetColumnMap(listView, map);
             SetWidthHandlers(listView, widthHandlers);
             SetSyncHandlers(listView, syncHandlers);
+        }
+
+        private static void OnHeaderClick(
+            object sender,
+            RoutedEventArgs e)
+        {
+            if (sender is not ListView listView)
+                return;
+
+            if (e.OriginalSource is not GridViewColumnHeader header)
+                return;
+
+            var column = header.Column;
+
+            if (column is null)
+                return;
+
+            var map = GetColumnMap(listView);
+
+            if (map is null)
+                return;
+
+            var pair = map.FirstOrDefault(
+                x => ReferenceEquals(x.Value, column));
+
+            if (string.IsNullOrEmpty(pair.Key))
+                return;
+
+            var definition = GetColumnDefinitions(listView)?
+                .FirstOrDefault(x => x.Id == pair.Key);
+
+            if (definition is null || !definition.CanSort)
+                return;
+
+            var command = GetSortCommand(listView);
+
+            if (command?.CanExecute(pair.Key) == true)
+                command.Execute(pair.Key);
         }
     }
 }

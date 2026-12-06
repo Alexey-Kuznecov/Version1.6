@@ -5,7 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:UnityCommander.Modules.FilePanel.Dialog"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    d:DesignHeight="450"
+    d:DesignHeight="650"
     d:DesignWidth="800"
     mc:Ignorable="d">
 
@@ -22,12 +22,15 @@
         <TextBlock
             Grid.Row="0"
             Margin="0,0,0,6"
+            Foreground="{DynamicResource UcForegroundSecondaryBrush}"
             Text="Тип" />
 
         <ComboBox
             Grid.Row="1"
+            ItemContainerStyle="{DynamicResource UcComboBoxItemStyle}"
             SelectedValue="{Binding Type}"
-            SelectedValuePath="Tag">
+            SelectedValuePath="Tag"
+            Style="{DynamicResource UcComboBoxStyle}">
             <ComboBoxItem Content="Файл" Tag="File" />
 
             <ComboBoxItem Content="Папка" Tag="Directory" />
@@ -36,11 +39,16 @@
         <TextBlock
             Grid.Row="2"
             Margin="0,12,0,6"
+            Foreground="{DynamicResource UcForegroundSecondaryBrush}"
             Text="Имя" />
 
         <TextBox
             Grid.Row="3"
-            MinWidth="300"
+            Height="32"
+            Padding="4,6"
+            Background="{DynamicResource UcSurfaceSecondaryBrush}"
+            BorderBrush="{DynamicResource UcBorderPrimaryBrush}"
+            Foreground="{DynamicResource UcForegroundTertiaryBrush}"
             Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
 
         <Grid
@@ -56,13 +64,16 @@
             <TextBlock
                 Grid.Row="0"
                 Margin="0,0,0,6"
+                Foreground="{DynamicResource UcForegroundSecondaryBrush}"
                 Text="Расширение" />
 
             <ComboBox
                 Grid.Row="1"
                 DisplayMemberPath="DisplayName"
+                ItemContainerStyle="{DynamicResource UcComboBoxItemStyle}"
                 ItemsSource="{Binding Extensions}"
-                SelectedItem="{Binding SelectedExtension}" />
+                SelectedItem="{Binding SelectedExtension}"
+                Style="{DynamicResource UcComboBoxStyle}" />
         </Grid>
 
         <StackPanel
@@ -75,12 +86,14 @@
                 Width="80"
                 Margin="0,0,8,0"
                 Command="{Binding CancelCommand}"
-                Content="Отмена" />
+                Content="Отмена"
+                Style="{DynamicResource ModernButton}" />
 
             <Button
                 Width="80"
                 Command="{Binding AcceptCommand}"
-                Content="Создать" />
+                Content="Создать"
+                Style="{DynamicResource ModernButton}" />
         </StackPanel>
     </Grid>
 </UserControl>

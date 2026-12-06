@@ -9,6 +9,7 @@ using UnityCommander.Modules.FilePanel.Controllers;
 using UnityCommander.Modules.FilePanel.Services;
 using UnityCommander.Modules.FilePanel.States;
 using UnityCommander.Services.Interfaces;
+using UnityCommander.WPF;
 using UnityCommander.WPF.DragDrop;
 using UnityCommander.WPF.Overlays;
 
@@ -29,6 +30,8 @@ namespace UnityCommander.Modules.FilePanel.Layout
         private readonly IWindowManager _windowManager;
         private readonly IPopupService _popupService;
         private readonly IFileLauncher _fileLauncher;
+        private readonly FilePanelSortService _sortService;
+        private readonly IViewFactory _viewFactory;
 
         public FilePanelContextFactory(
             FilePanelLayoutService layoutService,
@@ -42,7 +45,9 @@ namespace UnityCommander.Modules.FilePanel.Layout
             ViewportMapper scrollMapper,
             IWindowManager windowManager,
             IPopupService popupService,
-            IFileLauncher fileLauncher)
+            IFileLauncher fileLauncher,
+            FilePanelSortService sortService,
+            IViewFactory viewFactory)
         {
             _layoutService = layoutService;
             _activeTab = activeTab;
@@ -56,6 +61,8 @@ namespace UnityCommander.Modules.FilePanel.Layout
             _windowManager = windowManager;
             _popupService = popupService;
             _fileLauncher = fileLauncher;
+            _sortService = sortService;
+            _viewFactory = viewFactory;
         }
 
         public FilePanelRuntime Create()
@@ -94,7 +101,9 @@ namespace UnityCommander.Modules.FilePanel.Layout
                     _windowManager,
                     _popupService,
                     _activeTab,
-                    _fileLauncher);
+                    _fileLauncher, 
+                    _sortService,
+                    _viewFactory);
 
             var nodeBuilder =
                 new FilePanelNodeBuilder(nodeContextFactory);

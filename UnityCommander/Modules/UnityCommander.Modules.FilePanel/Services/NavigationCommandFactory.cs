@@ -1,4 +1,5 @@
 ﻿
+using AvalonDock.Core;
 using Prism.Commands;
 using System;
 using System.Windows;
@@ -10,8 +11,10 @@ using UnityCommander.Core.Navigation;
 using UnityCommander.Modules.FilePanel.Dialog;
 using UnityCommander.Modules.FilePanel.Layout;
 using UnityCommander.Modules.FilePanel.Models;
+using UnityCommander.Modules.FilePanel.States;
 using UnityCommander.Modules.FilePanel.ViewModels;
 using UnityCommander.Services.Interfaces;
+using UnityCommander.WPF;
 using UnityCommander.WPF.Overlays;
 
 namespace UnityCommander.Modules.FilePanel.Services
@@ -26,6 +29,7 @@ namespace UnityCommander.Modules.FilePanel.Services
         private readonly ICreationService _creationService;
         private readonly IWindowManager _windowManager;
         private readonly IPopupService _popupService;
+        private readonly IViewFactory _viewFactory;
 
         public NavigationCommandFactory(
             FilePanelLayoutController layoutController,
@@ -35,7 +39,8 @@ namespace UnityCommander.Modules.FilePanel.Services
             NavigationManager navigation,
             ISelectionManager selectionManager,
             ICommandUIService ui,
-            IWindowManager windowManager)
+            IWindowManager windowManager,
+            IViewFactory viewFactory)
         {
             _layoutController = layoutController;
             _activeTab = activeTab;
@@ -45,6 +50,7 @@ namespace UnityCommander.Modules.FilePanel.Services
             _selection = selectionManager;
             _creationService = creationService;
             _windowManager = windowManager;
+            _viewFactory = viewFactory;
         }
 
         public UICommand CreateGoBackCommand<T>(
@@ -238,6 +244,28 @@ namespace UnityCommander.Modules.FilePanel.Services
             command.IsChecked = _layoutController.CurrentViewMode == ViewMode.Table;
 
             return command;
+        }
+
+        public UICommand CreateSortCommand(
+            string id,
+            Func<bool> canExecute,
+            UnifiedNodeContext context)
+        {
+            return _ui.Create(
+                id,
+                new DelegateCommand<object>(obj =>
+                {
+                    if (obj is not FrameworkElement element)
+                        return;
+
+                    _popupService.Show<SortViewModel>(
+                        "Сортировка",
+                        element,
+                        PopupPlacement.Bottom,
+                        false,
+                        context);
+                }),
+                canExecute);
         }
     }
 }

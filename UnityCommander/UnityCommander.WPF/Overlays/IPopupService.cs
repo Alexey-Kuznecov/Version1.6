@@ -17,7 +17,14 @@ namespace UnityCommander.WPF.Overlays
             object viewModel,
             PopupPlacement placement = PopupPlacement.Top,
             bool isPinnable = false);
-       
+
+        public void Show<TViewModel>(
+            string title,
+            FrameworkElement owner,
+            PopupPlacement placement = PopupPlacement.Top,
+            bool isPinnable = false,
+            params object[] parameters);
+
          void Close();
     }
 }

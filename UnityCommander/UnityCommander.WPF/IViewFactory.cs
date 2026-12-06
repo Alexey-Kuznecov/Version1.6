@@ -8,5 +8,7 @@ namespace UnityCommander.WPF
         FrameworkElement Create(object viewModel);
 
         FrameworkElement Create<TViewModel>();
+
+        FrameworkElement Create<TViewModel>(params object[] parameters);
     }
 }

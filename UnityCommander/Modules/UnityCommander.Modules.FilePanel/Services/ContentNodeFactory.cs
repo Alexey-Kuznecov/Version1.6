@@ -44,12 +44,12 @@ namespace UnityCommander.Modules.FilePanel.Services
             };
         }
 
-        public ContentNode CreateHeaderNode()
+        public ContentNode CreateHeaderNode(UnifiedNodeContext unifiedContext)
         {
             return new ContentNode
             {
                 Role = ContentRole.Header,
-                Context = _contextFactory.CreateHeaderNode()
+                Context = _contextFactory.CreateHeaderNode(unifiedContext)
             };
         }
 

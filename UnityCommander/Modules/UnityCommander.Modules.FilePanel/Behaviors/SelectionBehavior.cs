@@ -1,12 +1,15 @@
 ﻿
 using Prism.Ioc;
+using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using UnityCommander.Abstractions.Selection;
 using UnityCommander.Common.Selection;
+using UnityCommander.Controls;
 using UnityCommander.Services.Interfaces;
 using UnityCommander.UI.Helper;
 using UnityCommander.UI.Overlay;
@@ -113,7 +116,7 @@ namespace UnityCommander.Modules.FilePanel.Behaviors
             if (manager is null || list.Items.Count == 0)
                 return;
 
-            if (e.Key is not (Key.Up or Key.Down))
+            if (e.Key is not (Key.Up or Key.Down or Key.Left or Key.Right))
                 return;
 
             var current = manager.FocusedIndex;
@@ -121,28 +124,59 @@ namespace UnityCommander.Modules.FilePanel.Behaviors
             if (current < 0)
                 current = 0;
 
-            var offset = e.Key == Key.Up ? -1 : 1;
-            var target = current + offset;
+            var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
 
-            var shift = Keyboard.Modifiers.HasFlag(
-                ModifierKeys.Shift);
+            int target;
+            int offset;
 
-            // Для обычного движения разрешаем wrap-around.
-            if (!shift)
+            var panel = GetWrapPanel(list);
+            if (panel != null)
             {
-                if (target < 0)
+                var columns = Math.Max(1, panel.Columns);
+
+                offset = e.Key switch
+                {
+                    Key.Left => -1,
+                    Key.Right => 1,
+                    Key.Up => -columns,
+                    Key.Down => columns,
+                    _ => 0
+                };
+
+                target = current + offset;
+
+                // Если в следующей строке нет элемента
+                // в текущей колонке — переходим на последний.
+                if (e.Key == Key.Down && target >= list.Items.Count)
                     target = list.Items.Count - 1;
-                else if (target >= list.Items.Count)
-                    target = 0;
             }
             else
             {
-                // Для Shift не переходим через границу.
+                if (e.Key is not (Key.Up or Key.Down))
+                    return;
+
+                offset = e.Key == Key.Up ? -1 : 1;
+                target = current + offset;
+            }
+
+            // Границы коллекции.
+            if (!shift)
+            {
                 if (target < 0 || target >= list.Items.Count)
                 {
-                    e.Handled = true;
-                    return;
+                    if (panel != null)
+                    {
+                        e.Handled = true;
+                        return;
+                    }
+
+                    target = target < 0 ? list.Items.Count - 1 : 0;
                 }
+            }
+            else if (target < 0 || target >= list.Items.Count)
+            {
+                e.Handled = true;
+                return;
             }
 
             manager.Handle(new SelectionAction
@@ -285,6 +319,11 @@ namespace UnityCommander.Modules.FilePanel.Behaviors
                 if (list.Items.Contains(item))
                     list.SelectedItems.Add(item);
             }
+        }
+
+        private static VirtualizingWrapPanel GetWrapPanel(ListView list)
+        {
+            return VisualTreeHelpers.FindVisualChild<VirtualizingWrapPanel>(list);
         }
     }
 }

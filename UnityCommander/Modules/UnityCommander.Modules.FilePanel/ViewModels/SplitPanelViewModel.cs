@@ -8,7 +8,6 @@
 // </summary>
 // --------------------------------------------------------------------------------------------------------------------
 
-using Newtonsoft.Json.Linq;
 using Prism.Commands;
 using Prism.Dialogs;
 using Prism.Navigation.Regions;
@@ -40,6 +39,7 @@ using UnityCommander.Logging.Infrastructure;
 using UnityCommander.Modules.FilePanel.Columns;
 using UnityCommander.Modules.FilePanel.Controllers;
 using UnityCommander.Modules.FilePanel.Layout;
+using UnityCommander.Modules.FilePanel.Services;
 using UnityCommander.Modules.FilePanel.States;
 using UnityCommander.Services;
 using UnityCommander.Services.Interfaces;
@@ -68,6 +68,7 @@ namespace UnityCommander.Modules.FilePanel.ViewModels
         private readonly IColumnRegistry _columnRegistry;
         private readonly NodeContextRegistry _contextRegistry;
         private readonly ITabStateRegistry _tabStateRegistry;
+
         private readonly TabState _state;
 
         public event Action<string> PathChanged;
@@ -204,12 +205,10 @@ namespace UnityCommander.Modules.FilePanel.ViewModels
             _panelRuntime.LayoutController.ViewModeChanged += mode =>
             {
                 _state.ViewMode = mode;
+                _unifiedNodeContext.ViewMode = mode;
             };
 
-            _state.ViewModeChanged += mode =>
-            {
-                _panelRuntime.LayoutController.ApplyViewMode(mode);
-            };
+            _state.ViewModeChanged += _panelRuntime.LayoutController.ApplyViewMode;
 
             _sessionAggregator.RegisterCapture(Capture);
             _sessionAggregator.RegisterRestore(Restore);
@@ -307,6 +306,8 @@ namespace UnityCommander.Modules.FilePanel.ViewModels
 
             _fileNodeContext.TabId = tabId;
             _folderNodeContext.TabId = tabId;
+
+            _unifiedNodeContext.ViewMode = mode;
             //_driveNodeContext.TabId = tabId;
             //_navigationContext.TabId = tabId;
         }
@@ -618,6 +619,7 @@ namespace UnityCommander.Modules.FilePanel.ViewModels
             var viewMode = tabState?.ViewMode ?? panelState.ViewMode;
 
             _state.ViewMode = viewMode;
+            _unifiedNodeContext.ViewMode = viewMode;
 
             _panelRuntime.LayoutController.SetViewMode(viewMode);
         }
