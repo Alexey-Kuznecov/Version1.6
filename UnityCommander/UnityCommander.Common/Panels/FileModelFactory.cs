@@ -30,6 +30,7 @@ namespace UnityCommander.Common.Panels
                     Size = info.Length,
                     IconKey = "core.file",
                     Kind = IconKind.File,
+                    IsDirectory = false
                 };
             }
             catch (FileNotFoundException)
@@ -59,6 +60,7 @@ namespace UnityCommander.Common.Panels
                 Size = file.Size,
                 IconKey = "core.file",
                 Kind = IconKind.File,
+                IsDirectory = false
             };
         }
     }

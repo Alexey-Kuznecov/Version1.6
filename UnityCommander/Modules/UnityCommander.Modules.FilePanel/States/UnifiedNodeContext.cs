@@ -36,6 +36,8 @@ namespace UnityCommander.Modules.FilePanel.States
         
         public ICommand OpenMenuCommand { get; }
 
+        public ViewMode ViewMode { get; set; }
+
         public ObservableCollection<IDirectoryItem> Items { get; } = [];
 
         public ObservableCollection<MenuItemViewModel> ContextMenuItems { get; }

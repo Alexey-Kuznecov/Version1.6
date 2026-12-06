@@ -23,8 +23,9 @@ namespace UnityCommander.Common.Panels
                     LastAccessTime = info.LastAccessTime,
                     TargetPanel = TargetPanel.Folders,
                     Key = info.FullName,
-                    IconKey = "core.folder",
-                    Kind = IconKind.Folder
+                    IconKey = "thumbnail_folder",
+                    Kind = IconKind.Folder,
+                    IsDirectory = true
                 };
             }
             catch (DirectoryNotFoundException)
@@ -46,8 +47,9 @@ namespace UnityCommander.Common.Panels
                 LastAccessTime = file.LastAccessTime,
                 TargetPanel = TargetPanel.Folders,
                 Key = file.Path,
-                IconKey = "core.folder",
-                Kind = IconKind.Folder
+                IconKey = "thumbnail_folder",
+                Kind = IconKind.Folder,
+                IsDirectory = true
             };
         }
     }

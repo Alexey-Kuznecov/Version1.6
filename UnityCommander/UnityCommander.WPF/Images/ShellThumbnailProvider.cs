@@ -1,16 +1,21 @@
 ﻿
 using System.IO;
 using UnityCommander.Abstractions.Thumbnail;
+using UnityCommander.Settings.Abstactions;
+using UnityCommander.Settings.Definations;
 
 namespace UnityCommander.WPF.Images
 {
     public sealed class ShellThumbnailProvider : IThumbnailProvider
     {
         private readonly IShellThumbnailExtractor _extractor;
+        private readonly ISettingsService _settings;
 
         public ShellThumbnailProvider(
-            IShellThumbnailExtractor extractor)
+            IShellThumbnailExtractor extractor,
+            ISettingsService settings)
         {
+            _settings = settings;
             _extractor = extractor;
         }
 
@@ -20,10 +25,13 @@ namespace UnityCommander.WPF.Images
 
         public bool CanProvide(string path)
         {
-            return File.Exists(path) ||
-                   Directory.Exists(path);
-        }
+            if (File.Exists(path))
+                return true;
 
+            return Directory.Exists(path) &&
+                   _settings.Get(ThumbnailSettings.FolderPreview)
+                       == FolderPreviewMode.System;
+        }
         public ValueTask<string?> GetCacheKeyAsync(
             string path,
             ThumbnailRequest request,

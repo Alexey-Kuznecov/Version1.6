@@ -12,6 +12,7 @@ namespace UnityCommander.Rendering.Icons
             return key switch
             {
                 "core.folder" => Brushes.Orange,
+                "thumbnail_folder" => Brushes.Orange,
                 "core.file" => Brushes.SteelBlue,
                 "core.drive" => Brushes.Gray,
 

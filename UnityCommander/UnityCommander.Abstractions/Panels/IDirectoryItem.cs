@@ -18,6 +18,8 @@ namespace UnityCommander.Abstractions.Panels
 
         public ThumbnailResult Thumbnail { get; set; }
 
+        public bool IsDirectory { get; }
+
         public bool HasThumbnail 
             => Thumbnail is not null;
 

@@ -1,4 +1,5 @@
 ﻿
+using System.Windows.Media;
 using System.Windows.Shapes;
 
 namespace UnityCommander.Rendering.Icons
@@ -7,6 +8,11 @@ namespace UnityCommander.Rendering.Icons
     {
         bool TryGet(string key, out IconRenderResult result);
 
-        public Path GetPath(string key);
+        bool TryGet(
+            string key,
+            Brush defaultBrush,
+            out IconRenderResult result);
+
+        Path GetPath(string key);
     }
 }

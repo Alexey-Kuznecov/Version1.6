@@ -18,6 +18,8 @@ namespace UnityCommander.Common.Models.Directory
         private DateTime _creationTime;
         private DateTime _lastAccessTime;
 
+        public bool IsDirectory { get; init; }
+
         public string Name
         {
             get => _name;

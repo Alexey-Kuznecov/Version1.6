@@ -1,6 +1,4 @@
 ﻿
-using System.Collections.Concurrent;
-using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows.Media;
 using UnityCommander.Abstractions.Thumbnail;
