@@ -1,6 +1,7 @@
 ﻿
 using System.Collections.Generic;
 using System.Linq;
+using UnityCommander.Modules.SettingsPanel.Models;
 using UnityCommander.Modules.SettingsPanel.ViewModels;
 using UnityCommander.Settings.Abstactions;
 
@@ -21,25 +22,32 @@ namespace UnityCommander.Modules.SettingsPanel.Services
 
         public IEnumerable<SettingsPageViewModel> BuildPages()
         {
-            var groups = _settings
-                .GetDefinitions()
-                .GroupBy(x => x.Category ?? "General");
-
-            foreach (var group in groups)
+            foreach (var category in SettingsLayout.Categories
+                         .OrderBy(x => x.Order))
             {
                 var page = new SettingsPageViewModel
                 {
-                    IconKey = group.Key,
-                    Title = group.Key
+                    IconKey = category.IconKey,
+                    Title = category.Title
                 };
 
-                foreach (var def in group)
+                foreach (var groupDefinition in category.Groups
+                             .OrderBy(x => x.Order))
                 {
-                    var value = _settings.Get(def);
+                    var group = new SettingGroupViewModel
+                    {
+                        Title = groupDefinition.Title
+                    };
 
-                    var item = _factory.Create(def, value);
+                    foreach (var definition in groupDefinition.Settings)
+                    {
+                        var value = _settings.Get(definition);
+                        var item = _factory.Create(definition, value);
 
-                    page.Items.Add(item);
+                        group.Items.Add(item);
+                    }
+
+                    page.Items.Add(group);
                 }
 
                 yield return page;

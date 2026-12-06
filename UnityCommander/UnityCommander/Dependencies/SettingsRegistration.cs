@@ -1,6 +1,5 @@
 ﻿
 using Prism.Ioc;
-using System.IO;
 using UnityCommander.Abstractions.Keyboard;
 using UnityCommander.Abstractions.Settings;
 using UnityCommander.Common;

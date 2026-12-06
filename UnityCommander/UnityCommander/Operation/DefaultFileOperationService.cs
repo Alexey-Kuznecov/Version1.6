@@ -2,8 +2,8 @@
 using System.Threading.Tasks;
 using UnityCommander.Abstractions.Dialog;
 using UnityCommander.Abstractions.Overrides;
-using UnityCommander.Settings;
 using UnityCommander.Settings.Abstactions;
+using UnityCommander.Settings.Definations;
 
 namespace UnityCommander.Operation
 {

@@ -49,6 +49,9 @@
       <HintPath>..\..\..\packages\System.Windows.Interactivity\System.Windows.Interactivity.dll</HintPath>
     </Reference>
   </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Settings\" />
+  </ItemGroup>
   <Choose>
     <When Condition="'$(TargetFramework)' == 'net472'">
       <ItemGroup>

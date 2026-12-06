@@ -1,7 +1,6 @@
-﻿
-using UnityCommander.Settings.Core;
+﻿using UnityCommander.Settings.Core;
 
-namespace UnityCommander.Settings
+namespace UnityCommander.Settings.Definations
 {
     public static class GeneralSettings
     {

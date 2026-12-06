@@ -27,7 +27,10 @@ namespace UnityCommander.Modules.SettingsPanel.Services
                 var t when t == typeof(string)
                     => CreateString(def, (string)value),
 
-                _ => throw new Exception("Unknown editor")
+                var t when t.IsEnum
+                    => CreateEnum(def, value),
+
+                _ => throw new Exception($"Unknown editor for type: {def.ValueType.Name}")
             };
         }
 
@@ -64,6 +67,30 @@ namespace UnityCommander.Modules.SettingsPanel.Services
                 Description = def.Description,
                 Value = value,
                 Editor = new BoolEditor
+                {
+                    DataContext = vm
+                }
+            };
+        }
+
+        private SettingItemViewModel CreateEnum(
+            SettingDefinition def,
+            object value)
+        {
+            var vm = ActivatorUtilities.CreateInstance<EnumEditorViewModel>(
+                _sp,
+                def,
+                value);
+
+            return new SettingItemViewModel
+            {
+                Definition = def,
+                Key = def.Key,
+                Title = def.DisplayName,
+                Category = def.Category,
+                Description = def.Description,
+                Value = value,
+                Editor = new EnumEditor
                 {
                     DataContext = vm
                 }

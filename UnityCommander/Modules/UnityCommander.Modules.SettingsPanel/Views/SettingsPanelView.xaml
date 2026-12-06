@@ -8,6 +8,7 @@
     xmlns:local="clr-namespace:UnityCommander.Modules.SettingsPanel.Views"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:prism="http://prismlibrary.com/"
+    xmlns:vm="clr-namespace:UnityCommander.Modules.SettingsPanel.ViewModels"
     d:DesignHeight="300"
     d:DesignWidth="300"
     mc:Ignorable="d">
@@ -195,13 +196,25 @@
 
                 <ItemsControl ItemsSource="{Binding SelectedPage.Items}">
 
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
+                    <ItemsControl.Resources>
 
+                        <DataTemplate DataType="{x:Type vm:SettingItemViewModel}">
                             <ContentControl Content="{Binding Editor}" />
-
                         </DataTemplate>
-                    </ItemsControl.ItemTemplate>
+
+                        <DataTemplate DataType="{x:Type vm:SettingGroupViewModel}">
+                            <GroupBox Foreground="{DynamicResource UcForegroundPrimaryBrush}" Header="{Binding Title}">
+                                <ItemsControl ItemsSource="{Binding Items}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <ContentControl Content="{Binding Editor}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </GroupBox>
+                        </DataTemplate>
+
+                    </ItemsControl.Resources>
 
                 </ItemsControl>
 

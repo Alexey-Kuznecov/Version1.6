@@ -1,11 +1,10 @@
 ﻿
-using Prism.Mvvm;
 using System.Windows;
 using UnityCommander.Settings.Core;
 
 namespace UnityCommander.Modules.SettingsPanel.ViewModels
 {
-    public class SettingItemViewModel : BindableBase
+    public class SettingItemViewModel : SettingsPageItemViewModel
     {
         public SettingDefinition Definition { get; init; }
         public string Title { get; set; }

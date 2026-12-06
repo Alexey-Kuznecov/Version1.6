@@ -5,6 +5,8 @@ namespace UnityCommander.Settings.Abstactions
 {
      public interface ISettingsService
      {
+        event EventHandler<SettingChangedEventArgs>? SettingChanged;
+
         IEnumerable<SettingDefinition> GetDefinitions();
 
         IEnumerable<SettingDefinition<T>> GetDefinitions<T>();

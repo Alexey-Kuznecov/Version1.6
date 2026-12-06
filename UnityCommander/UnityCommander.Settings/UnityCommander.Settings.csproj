@@ -9,8 +9,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Folder Include="Primitives\" />
-    <Folder Include="Storage\" />
+    <Compile Remove="Primitives\**" />
+    <Compile Remove="Storage\**" />
+    <EmbeddedResource Remove="Primitives\**" />
+    <EmbeddedResource Remove="Storage\**" />
+    <None Remove="Primitives\**" />
+    <None Remove="Storage\**" />
+    <Page Remove="Primitives\**" />
+    <Page Remove="Storage\**" />
   </ItemGroup>
 
   <ItemGroup>

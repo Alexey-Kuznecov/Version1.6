@@ -3,9 +3,9 @@ using UnityCommander.Settings.Core;
 
 namespace UnityCommander.Settings
 {
-    internal class SettingDefinitionFactory
+    public class SettingDefinitionFactory
     {
-        internal static SettingDefinition<T> Create<T>(
+        public static SettingDefinition<T> Create<T>(
             string key,
             string displayName,
             string description,

@@ -6,6 +6,8 @@ namespace UnityCommander.Settings.Core
 {
     public sealed class SettingsService : ISettingsService
     {
+        public event EventHandler<SettingChangedEventArgs>? SettingChanged;
+
         private readonly ISettingsStore _store;
 
         private readonly Dictionary<string, SettingDefinition> _definitions;
@@ -22,7 +24,23 @@ namespace UnityCommander.Settings.Core
                 .SelectMany(p => p.GetDefinitions())
                 .ToDictionary(x => x.Key.Value);
 
-            _values = _store.Load(_definitions);
+            var storedValues = _store.Load(_definitions);
+
+            _values = new Dictionary<string, object?>();
+
+            foreach (var definition in _definitions.Values)
+            {
+                if (storedValues.TryGetValue(
+                        definition.Key,
+                        out var value))
+                {
+                    _values[definition.Key] = value;
+                }
+                else
+                {
+                    _values[definition.Key] = definition.DefaultValue;
+                }
+            }
         }
 
         public IEnumerable<SettingDefinition> GetDefinitions()
@@ -56,13 +74,22 @@ namespace UnityCommander.Settings.Core
 
         public void Set(SettingDefinition definition, object value)
         {
+            var oldValue = Get(definition);
+
+            if (Equals(oldValue, value))
+                return;
+
             _values[definition.Key] = value;
             _store.Save(_values);
+
+            SettingChanged?.Invoke(
+                this,
+                new SettingChangedEventArgs(definition, oldValue, value));
         }
 
         public void Reset<T>(SettingDefinition<T> definition)
         {
-            _values.Remove(definition.Key);
+            _values[definition.Key] = definition.DefaultValue;
             _store.Save(_values);
         }
     }

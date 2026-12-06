@@ -12,6 +12,9 @@ using UnityCommander.Abstractions.Panels;
 using UnityCommander.Abstractions.Thumbnail;
 using UnityCommander.Modules.FilePanel.Columns;
 using UnityCommander.Services.Interfaces;
+using UnityCommander.Settings.Abstactions;
+using UnityCommander.Settings.Core;
+using UnityCommander.Settings.Definations;
 
 public sealed class ThumbnailUpdateService : IBackgroundService
 {
@@ -20,6 +23,10 @@ public sealed class ThumbnailUpdateService : IBackgroundService
     private readonly NodeContextRegistry _contexts;
     private readonly IVisibleTabResolver _visibleTabResolver;
     private readonly IThumbnailService _thumbnailService;
+
+    private readonly ISettingsService _settingsService;
+
+    private int _refreshRequested;
 
     private readonly SemaphoreSlim _thumbnailSlots =
         new(MaxConcurrentRequests, MaxConcurrentRequests);
@@ -40,11 +47,15 @@ public sealed class ThumbnailUpdateService : IBackgroundService
     public ThumbnailUpdateService(
         NodeContextRegistry contexts,
         IVisibleTabResolver visibleTabResolver,
-        IThumbnailService thumbnailService)
+        IThumbnailService thumbnailService,
+        ISettingsService settingsService)
     {
         _contexts = contexts;
         _visibleTabResolver = visibleTabResolver;
         _thumbnailService = thumbnailService;
+        _settingsService = settingsService;
+
+        _settingsService.SettingChanged += OnSettingChanged;
     }
 
     public async Task RunAsync(CancellationToken token)
@@ -58,6 +69,9 @@ public sealed class ThumbnailUpdateService : IBackgroundService
         {
             while (IsRunning && !token.IsCancellationRequested)
             {
+                var refreshRequested =
+                    Interlocked.Exchange(ref _refreshRequested, 0) == 1;
+
                 var visibleTabs = _visibleTabResolver.GetVisibleTabs();
 
                 foreach (var context in _contexts.UnifiedContexts)
@@ -158,6 +172,16 @@ public sealed class ThumbnailUpdateService : IBackgroundService
             _loadingItems.TryRemove(path, out _);
             _thumbnailSlots.Release();
         }
+    }
+
+    private void OnSettingChanged(
+        object? sender,
+        SettingChangedEventArgs e)
+    {
+        if (e.Definition.Key != ThumbnailSettings.FolderPreview.Key)
+            return;
+
+        Interlocked.Exchange(ref _refreshRequested, 1);
     }
 
     public Task StopAsync()
