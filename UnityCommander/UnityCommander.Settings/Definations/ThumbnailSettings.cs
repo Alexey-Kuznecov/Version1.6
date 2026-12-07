@@ -14,5 +14,14 @@ namespace UnityCommander.Settings.Definations
                     "Определяет способ формирования эскизов папок",
                     "Thumbnails",
                     FolderPreviewMode.System);
+
+        //public static readonly SettingDefinition<Color>
+        //  FolderPreviewBackgroundColor =
+        //      SettingDefinitionFactory.Create(
+        //          "thumbnails.folder.backgroundColor",
+        //          "Цвет фона папки",
+        //          "Цвет фоновой иконки в пользовательском предпросмотре папок",
+        //          "Thumbnails",
+        //          Colors.Orange);
     }
 }

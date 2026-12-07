@@ -137,6 +137,7 @@ namespace UnityCommander.Dependencies
 
             registry.RegisterSingleton<IBackgroundService, DynamicColumnUpdateService>();
             registry.RegisterSingleton<IBackgroundService, ThumbnailUpdateService>();
+            registry.RegisterSingleton<IBackgroundService, ThumbnailCacheWarmupService>();
             registry.RegisterSingleton<IBackgroundService, DirectoryChangeService>();
             registry.RegisterSingleton<IBackgroundService, CopyMonitorService>();
             registry.RegisterSingleton<IBackgroundService, FileIndexBackgroundService>();

@@ -1,8 +1,8 @@
 ﻿
 using Moq;
 using UnityCommander.Common.Diagnostic;
+using UnityCommander.Index.Abstractions;
 using UnityCommander.Index.Indexing;
-using UnityCommander.Index.Models;
 using UnityCommander.Index.Tests.Indexing.Data;
 
 namespace UnityCommander.Index.Tests.Indexing

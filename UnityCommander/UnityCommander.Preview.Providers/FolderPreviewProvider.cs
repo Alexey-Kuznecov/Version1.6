@@ -97,14 +97,16 @@ namespace UnityCommander.Preview.Providers
 
             while (directories.Count > 0)
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                if (cancellationToken.IsCancellationRequested)
+                    break;
 
                 var current = directories.Pop();
                 var isRoot = ReferenceEquals(current, root);
 
                 foreach (var file in GetFilesSafe(current))
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
+                    if (cancellationToken.IsCancellationRequested)
+                        break;
 
                     try
                     {
@@ -127,7 +129,8 @@ namespace UnityCommander.Preview.Providers
 
                 foreach (var directory in GetDirectoriesSafe(current))
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
+                    if (cancellationToken.IsCancellationRequested)
+                        break;
 
                     if (isRoot)
                         directoryCount++;

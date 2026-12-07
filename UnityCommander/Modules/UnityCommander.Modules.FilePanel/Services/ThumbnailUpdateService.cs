@@ -19,19 +19,27 @@ using UnityCommander.Settings.Definations;
 public sealed class ThumbnailUpdateService : IBackgroundService
 {
     private const int MaxConcurrentRequests = 3;
+    private const int MaxRetryEntries = 2048;
+
+    private static readonly long RetryDelay =
+        Stopwatch.Frequency * 5L;
 
     private readonly NodeContextRegistry _contexts;
     private readonly IVisibleTabResolver _visibleTabResolver;
     private readonly IThumbnailService _thumbnailService;
-
     private readonly ISettingsService _settingsService;
 
     private int _refreshRequested;
+    private int _thumbnailVersion;
 
     private readonly SemaphoreSlim _thumbnailSlots =
         new(MaxConcurrentRequests, MaxConcurrentRequests);
 
     private readonly ConcurrentDictionary<string, byte> _loadingItems =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    // Путь -> время следующей разрешённой попытки.
+    private readonly ConcurrentDictionary<string, long> _retryAfter =
         new(StringComparer.OrdinalIgnoreCase);
 
     public string Id => "thumbnail-update-service";
@@ -72,15 +80,21 @@ public sealed class ThumbnailUpdateService : IBackgroundService
                 var refreshRequested =
                     Interlocked.Exchange(ref _refreshRequested, 0) == 1;
 
+                if (refreshRequested)
+                    Interlocked.Increment(ref _thumbnailVersion);
+
                 var visibleTabs = _visibleTabResolver.GetVisibleTabs();
 
                 foreach (var context in _contexts.UnifiedContexts)
                 {
+                    if (context.ViewMode != ViewMode.Thumbnails)
+                        continue;
+
                     if (!visibleTabs.Contains(context.TabId))
                         continue;
 
                     var visibleItems =
-                        context.ScrollService?.GetVisibleItems();
+                        context.ScrollService?.GetVisibleItems()?.ToList();
 
                     if (visibleItems is null)
                         continue;
@@ -91,9 +105,18 @@ public sealed class ThumbnailUpdateService : IBackgroundService
                 await Task.Delay(50, token);
             }
         }
-        catch (OperationCanceledException)
-            when (token.IsCancellationRequested)
+        catch (OperationCanceledException ex)
         {
+            Debug.WriteLine(
+                $"[ThumbnailService] CANCELLED. " +
+                $"Token cancelled: {token.IsCancellationRequested}. {ex}");
+
+            if (!token.IsCancellationRequested)
+                throw;
+        }
+        catch (Exception ex)
+        {
+            throw;
         }
         finally
         {
@@ -113,13 +136,17 @@ public sealed class ThumbnailUpdateService : IBackgroundService
             if (item.Thumbnail is not null)
                 continue;
 
-            if (_thumbnailSlots.CurrentCount == 0)
-                break;
-
             var path = item.Path;
 
             if (string.IsNullOrWhiteSpace(path))
                 continue;
+
+            // Не запускаем повторную загрузку до истечения TTL.
+            if (IsRetryDeferred(path))
+                continue;
+
+            if (_thumbnailSlots.CurrentCount == 0)
+                break;
 
             if (!_loadingItems.TryAdd(path, 0))
                 continue;
@@ -130,30 +157,49 @@ public sealed class ThumbnailUpdateService : IBackgroundService
                 break;
             }
 
-            _ = LoadThumbnailAsync(item, path, token);
+            var version = Volatile.Read(ref _thumbnailVersion);
+
+            _ = LoadThumbnailAsync(item, path, version, token);
         }
     }
 
     private async Task LoadThumbnailAsync(
         IDirectoryItem item,
         string path,
+        int version,
         CancellationToken token)
     {
         try
         {
             if (item.Thumbnail is not null)
+            {
+                _retryAfter.TryRemove(path, out _);
                 return;
+            }
 
             var thumbnail = await _thumbnailService.GetAsync(
                 path,
                 new ThumbnailRequest(128),
                 token);
 
-            if (thumbnail is null || token.IsCancellationRequested)
+            if (token.IsCancellationRequested)
                 return;
+
+            if (thumbnail is null)
+            {
+                if (version == Volatile.Read(ref _thumbnailVersion))
+                    DeferRetry(path);
+
+                return;
+            }
+
+            _retryAfter.TryRemove(path, out _);
 
             await Application.Current.Dispatcher.InvokeAsync(() =>
             {
+                if (version != Volatile.Read(ref _thumbnailVersion))
+                    return;
+
                 if (item.Thumbnail is null)
                     item.Thumbnail = thumbnail;
             });
@@ -164,6 +210,9 @@ public sealed class ThumbnailUpdateService : IBackgroundService
         }
         catch (Exception exception)
         {
+            if (version == Volatile.Read(ref _thumbnailVersion))
+                DeferRetry(path);
+
             Debug.WriteLine(
                 $"Thumbnail loading failed: {path}{Environment.NewLine}{exception}");
         }
@@ -174,12 +223,61 @@ public sealed class ThumbnailUpdateService : IBackgroundService
         }
     }
 
+    private bool IsRetryDeferred(string path)
+    {
+        if (!_retryAfter.TryGetValue(path, out var retryAt))
+            return false;
+
+        if (Stopwatch.GetTimestamp() < retryAt)
+            return true;
+
+        _retryAfter.TryRemove(path, out _);
+        return false;
+    }
+
+    private void DeferRetry(string path)
+    {
+        _retryAfter[path] =
+            Stopwatch.GetTimestamp() + RetryDelay;
+
+        CleanupRetryCache();
+
+        Debug.WriteLine(
+            $"[ThumbnailRetry] Deferred for 5 seconds: {path}");
+    }
+
+    private void CleanupRetryCache()
+    {
+        if (_retryAfter.Count <= MaxRetryEntries)
+            return;
+
+        var now = Stopwatch.GetTimestamp();
+
+        foreach (var entry in _retryAfter)
+        {
+            if (now >= entry.Value)
+                _retryAfter.TryRemove(entry.Key, out _);
+        }
+
+        while (_retryAfter.Count > MaxRetryEntries)
+        {
+            var entry = _retryAfter.FirstOrDefault();
+
+            if (entry.Key is null)
+                break;
+
+            _retryAfter.TryRemove(entry.Key, out _);
+        }
+    }
+
     private void OnSettingChanged(
         object? sender,
         SettingChangedEventArgs e)
     {
         if (e.Definition.Key != ThumbnailSettings.FolderPreview.Key)
             return;
+
+        _retryAfter.Clear();
 
         Interlocked.Exchange(ref _refreshRequested, 1);
     }

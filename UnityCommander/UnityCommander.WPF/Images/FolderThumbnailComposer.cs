@@ -1,4 +1,5 @@
 ﻿
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -6,127 +7,120 @@ using UnityCommander.Abstractions.Thumbnail;
 
 namespace UnityCommander.WPF.Images
 {
+    public enum FolderThumbnailLayout
+    {
+        Single,
+        Double,
+        Quad
+    }
 
     public static class FolderThumbnailComposer
     {
+        private static int _composeCount;
+
+        private static readonly Rect SingleSlot =
+            new(0.19, 0.34, 0.62, 0.43);
+
+        private static readonly Rect[] DoubleSlots =
+        [
+            new(0.13, 0.36, 0.35, 0.39),
+        new(0.52, 0.36, 0.35, 0.39)
+        ];
+
+        private static readonly Rect[] QuadSlots =
+        [
+            new(0.16, 0.32, 0.32, 0.27),
+        new(0.52, 0.32, 0.32, 0.27),
+        new(0.16, 0.63, 0.32, 0.25),
+        new(0.52, 0.63, 0.32, 0.25)
+        ];
+
         public static ThumbnailResult Compose(
+            BitmapSource folderBackground,
             IReadOnlyList<ThumbnailResult> thumbnails,
             int size)
         {
-            var count = Math.Min(thumbnails.Count, 4);
+            var callCount = Interlocked.Increment(ref _composeCount);
 
-            if (count == 0)
-                throw new ArgumentException(
-                    "At least one thumbnail is required.",
-                    nameof(thumbnails));
+            Debug.WriteLine(
+                $"[FolderComposer] Calls: {callCount}");
 
             if (size <= 0)
                 throw new ArgumentOutOfRangeException(nameof(size));
 
-            var canvas = new byte[size * size * 4];
-            var tileSize = size / 2;
+            if (thumbnails.Count == 0)
+                throw new ArgumentException(
+                    "At least one thumbnail is required.",
+                    nameof(thumbnails));
 
-            for (var i = 0; i < count; i++)
+            var visual = new DrawingVisual();
+
+            using (var context = visual.RenderOpen())
             {
-                var source = ThumbnailImageCodec.Decode(thumbnails[i]);
+                context.DrawImage(
+                    folderBackground,
+                    new Rect(0, 0, size, size));
 
-                var cropped = ResizeAndCrop(
-                    source,
-                    tileSize,
-                    tileSize);
+                var thumbnailCount = Math.Min(thumbnails.Count, 4);
 
-                var pixels = ThumbnailImageCodec.ToBgra32(cropped);
+                for (var i = 0; i < thumbnailCount; i++)
+                {
+                    var slot = GetSlot(i, thumbnailCount, size);
 
-                var stride = pixels.PixelWidth * 4;
-                var sourceBytes = new byte[stride * pixels.PixelHeight];
+                    var image = ThumbnailImageCodec.Decode(
+                        thumbnails[i]);
 
-                pixels.CopyPixels(sourceBytes, stride, 0);
+                    var brush = new ImageBrush(image)
+                    {
+                        Stretch = Stretch.UniformToFill
+                    };
 
-                var tileX = (i % 2) * tileSize;
-                var tileY = (i / 2) * tileSize;
+                    var radius = Math.Max(2, size * 0.025);
 
-                CopyPixels(
-                    sourceBytes,
-                    pixels.PixelWidth,
-                    pixels.PixelHeight,
-                    stride,
-                    canvas,
-                    size * 4,
-                    tileX,
-                    tileY);
+                    context.DrawRoundedRectangle(
+                        brush,
+                        new Pen(Brushes.White, Math.Max(1, size * 0.012)),
+                        slot,
+                        radius,
+                        radius);
+                }
             }
 
-            var result = BitmapSource.Create(
+            var bitmap = new RenderTargetBitmap(
                 size,
                 size,
                 96,
                 96,
-                PixelFormats.Pbgra32,
-                null,
-                canvas,
-                size * 4);
+                PixelFormats.Pbgra32);
 
-            result.Freeze();
+            bitmap.Render(visual);
+            bitmap.Freeze();
 
-            return ThumbnailImageCodec.Encode(result);
+            return ThumbnailImageCodec.Encode(bitmap);
         }
 
-        private static BitmapSource ResizeAndCrop(
-            BitmapSource source,
-            int width,
-            int height)
+        private static Rect GetSlot(int index, int count, int size)
         {
-            var scaleX = width / (double)source.PixelWidth;
-            var scaleY = height / (double)source.PixelHeight;
+            Rect normalized;
 
-            // Масштабируем так, чтобы полностью заполнить область.
-            var scale = Math.Max(scaleX, scaleY);
-
-            var resized = new TransformedBitmap(
-                source,
-                new ScaleTransform(scale, scale));
-
-            resized.Freeze();
-
-            // Центральное кадрирование до нужного размера.
-            var cropX = (resized.PixelWidth - width) / 2;
-            var cropY = (resized.PixelHeight - height) / 2;
-
-            var cropped = new CroppedBitmap(
-                resized,
-                new Int32Rect(
-                    cropX,
-                    cropY,
-                    width,
-                    height));
-
-            cropped.Freeze();
-
-            return cropped;
-        }
-
-        private static void CopyPixels(
-            byte[] source,
-            int width,
-            int height,
-            int sourceStride,
-            byte[] destination,
-            int destinationStride,
-            int destinationX,
-            int destinationY)
-        {
-            var rowBytes = width * 4;
-
-            for (var y = 0; y < height; y++)
+            if (count == 1)
             {
-                Buffer.BlockCopy(
-                    source,
-                    y * sourceStride,
-                    destination,
-                    (destinationY + y) * destinationStride +
-                    destinationX * 4,
-                    rowBytes);
+                normalized = SingleSlot;
             }
+            else if (count == 2)
+            {
+                normalized = DoubleSlots[index];
+            }
+            else
+            {
+                normalized = QuadSlots[index];
+            }
+
+            return new Rect(
+                normalized.X * size,
+                normalized.Y * size,
+                normalized.Width * size,
+                normalized.Height * size);
         }
     }
 

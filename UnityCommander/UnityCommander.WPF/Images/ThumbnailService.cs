@@ -1,5 +1,6 @@
 ﻿
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using UnityCommander.Abstractions.Thumbnail;
 using UnityCommander.Diagnostics.Tracing;
 using Path = System.IO.Path;
@@ -32,6 +33,43 @@ namespace UnityCommander.WPF.Images
                 .ToList();
         }
 
+        public async Task<bool> IsCachedAsync(
+            string path,
+            ThumbnailRequest request,
+            CancellationToken token)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+                return false;
+
+            foreach (var provider in _providers)
+            {
+                if (!provider.CanProvide(path))
+                    continue;
+
+                var providerKey = await provider.GetCacheKeyAsync(
+                    path,
+                    request,
+                    token);
+
+                if (string.IsNullOrWhiteSpace(providerKey))
+                    continue;
+
+                var cacheKey = BuildCacheKey(
+                    provider.Id,
+                    providerKey,
+                    request.Size);
+
+                foreach (var cache in _caches)
+                {
+                    var cached = await cache.GetAsync(cacheKey, token);
+
+                    if (cached is not null)
+                        return true;
+                }
+            }
+
+            return false;
+        }
 
         public async Task<ThumbnailResult?> GetAsync(
             string path,
@@ -46,10 +84,16 @@ namespace UnityCommander.WPF.Images
                 if (!provider.CanProvide(path))
                     continue;
 
+                var sw = Stopwatch.StartNew();
+
                 var providerKey = await provider.GetCacheKeyAsync(
                     path,
                     request,
                     token);
+
+                //Debug.WriteLine(
+                //    $"[ThumbnailKey] {(string.IsNullOrWhiteSpace(providerKey) ? "NULL" : "VALID")} | " +
+                //    $"{provider.Id} | {path}");
 
                 if (string.IsNullOrWhiteSpace(providerKey))
                     continue;
@@ -111,39 +155,56 @@ namespace UnityCommander.WPF.Images
             return null;
         }
 
+        private int _activeLoads;
+
         private async Task<ThumbnailResult?> LoadAsync(
             IThumbnailProvider provider,
             string path,
             ThumbnailRequest request,
             string cacheKey)
         {
-            // Не используем cancellation вызывающего UI.
-            // Общую генерацию могут использовать другие consumers.
-            var result = await provider.GetAsync(
-                path,
-                request,
-                CancellationToken.None);
+            var active = Interlocked.Increment(ref _activeLoads);
+            var stopwatch = Stopwatch.StartNew();
 
-            if (result is null)
-                return null;
+            //Debug.WriteLine(
+            //    $"[ThumbnailLoad] START | Active: {active} | " +
+            //    $"{provider.Id} | {path}");
 
-            foreach (var cache in _caches)
+            try
             {
-                try
-                {
-                    await cache.SetAsync(
-                        cacheKey,
-                        result,
-                        CancellationToken.None);
-                }
-                catch
-                {
-                    // Ошибка записи кэша не должна ломать
-                    // генерацию миниатюры.
-                }
-            }
+                var result = await provider.GetAsync(
+                    path,
+                    request,
+                    CancellationToken.None);
 
-            return result;
+                if (result is null)
+                    return null;
+
+                foreach (var cache in _caches)
+                {
+                    try
+                    {
+                        await cache.SetAsync(
+                            cacheKey,
+                            result,
+                            CancellationToken.None);
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                return result;
+            }
+            finally
+            {
+                active = Interlocked.Decrement(ref _activeLoads);
+
+                //Debug.WriteLine(
+                //    $"[ThumbnailLoad] END | Active: {active} | " +
+                //    $"Elapsed: {stopwatch.ElapsedMilliseconds} ms | " +
+                //    $"{provider.Id} | {path}");
+            }
         }
 
         private static string BuildCacheKey(

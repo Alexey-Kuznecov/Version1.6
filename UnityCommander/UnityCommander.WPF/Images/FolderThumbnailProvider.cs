@@ -1,40 +1,54 @@
 ﻿
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
+using System.Windows.Media;
 using UnityCommander.Abstractions.Thumbnail;
+using UnityCommander.Rendering.Icons;
+using UnityCommander.Rendering.Icons.Services;
+using UnityCommander.Settings.Abstactions;
+using UnityCommander.Settings.Definations;
 
 namespace UnityCommander.WPF.Images
 {
+
     public sealed class FolderThumbnailProvider : IThumbnailProvider
     {
+        private const string FolderIconKey = "thumbnail_folder";
+
+        private const int NegativeCacheMaxEntries = 2048;
+
+        private static readonly long NegativeCacheTtl =
+            Stopwatch.Frequency * 5L;
+
         private static readonly HashSet<string> PreviewExtensions =
             new(StringComparer.OrdinalIgnoreCase)
             {
-            ".jpg",
-            ".jpeg",
-            ".png",
-            ".bmp",
-            ".gif",
-            ".webp",
-            ".tif",
-            ".tiff",
-            ".avif",
+            // Images
+            ".jpg", ".jpeg", ".png", ".bmp", ".gif",
+            ".webp", ".tif", ".tiff", ".avif",
 
-            ".mp4",
-            ".mkv",
-            ".mov",
-            ".avi",
-            ".webm",
-            ".wmv",
-            ".m4v"
+            // Videos
+            ".mp4", ".mkv", ".mov", ".avi",
+            ".webm", ".wmv", ".m4v"
             };
 
         private readonly IShellThumbnailExtractor _shell;
+        private readonly ISettingsService _settings;
+        private readonly IIconRenderService _iconRenderService;
+
+        private readonly ConcurrentDictionary<string, long>
+            _negativeCache = new(StringComparer.OrdinalIgnoreCase);
 
         public FolderThumbnailProvider(
-            IShellThumbnailExtractor shell)
+            IShellThumbnailExtractor shell,
+            ISettingsService settings,
+            IIconRenderService iconRenderService)
         {
             _shell = shell;
+            _settings = settings;
+            _iconRenderService = iconRenderService;
         }
 
         public string Id => "unity.folder";
@@ -43,7 +57,9 @@ namespace UnityCommander.WPF.Images
 
         public bool CanProvide(string path)
         {
-            return Directory.Exists(path);
+            return Directory.Exists(path) &&
+                   _settings.Get(ThumbnailSettings.FolderPreview)
+                       == FolderPreviewMode.Custom;
         }
 
         public async ValueTask<string?> GetCacheKeyAsync(
@@ -51,20 +67,29 @@ namespace UnityCommander.WPF.Images
             ThumbnailRequest request,
             CancellationToken token)
         {
-            var candidates = await GetCandidatesAsync(
-                path,
-                token);
+            var candidates = await GetCandidatesAsync(path, token);
 
             if (candidates.Count == 0)
                 return null;
 
+            //var color = _settings.Get(
+            //    ThumbnailSettings.FolderPreviewBackgroundColor);
+
+            var color = Colors.Orange;
+
             var builder = new StringBuilder();
 
-            builder.Append("folder-v2|");
+            builder.Append("folder-v3|");
             builder.Append(Path.GetFullPath(path));
+            builder.Append('|');
+            builder.Append(color.ToString());
+            builder.Append('|');
+            builder.Append(request.Size);
 
             foreach (var file in candidates)
             {
+                token.ThrowIfCancellationRequested();
+
                 try
                 {
                     var info = new FileInfo(file);
@@ -76,8 +101,13 @@ namespace UnityCommander.WPF.Images
                     builder.Append('|');
                     builder.Append(info.LastWriteTimeUtc.Ticks);
                 }
-                catch
+                catch (IOException)
                 {
+                    // Файл мог исчезнуть во время перечисления.
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    // Файл может быть недоступен.
                 }
             }
 
@@ -115,65 +145,158 @@ namespace UnityCommander.WPF.Images
 
             var results = await Task.WhenAll(tasks);
 
+            token.ThrowIfCancellationRequested();
+
             var thumbnails = results
                 .Where(x => x is not null)
                 .Cast<ThumbnailResult>()
-                .Take(4)
                 .ToList();
 
             if (thumbnails.Count == 0)
                 return null;
 
+            //var color = _settings.Get(
+            //    ThumbnailSettings.FolderPreviewBackgroundColor);
+
+            var color = Colors.Orange;
+
+            var folderBrush = new SolidColorBrush(color);
+
+            if (folderBrush.CanFreeze)
+                folderBrush.Freeze();
+
+            if (!_iconRenderService.TryGet(
+                    FolderIconKey,
+                    folderBrush,
+                    out var folderIcon))
+                return null;
+
+            var folderBackground = IconBitmapRenderer.Render(
+                folderIcon,
+                request.Size);
+
+            token.ThrowIfCancellationRequested();
+
             return FolderThumbnailComposer.Compose(
+                folderBackground,
                 thumbnails,
                 request.Size);
         }
 
-        private static Task<IReadOnlyList<string>> GetCandidatesAsync(
+        private async Task<IReadOnlyList<string>> GetCandidatesAsync(
             string path,
             CancellationToken token)
         {
-            return Task.Run(
-                () =>
+            var cachePath = Path.TrimEndingDirectorySeparator(
+                Path.GetFullPath(path));
+
+            var now = Stopwatch.GetTimestamp();
+
+            if (_negativeCache.TryGetValue(cachePath, out var expiresAt))
+            {
+                if (now < expiresAt)
+                    return Array.Empty<string>();
+
+                _negativeCache.TryRemove(cachePath, out _);
+            }
+
+            var searchResult = await Task.Run(() =>
+            {
+                try
                 {
-                    try
-                    {
-                        token.ThrowIfCancellationRequested();
+                    token.ThrowIfCancellationRequested();
 
-                        var result = Directory
-                            .EnumerateFiles(
-                                path,
-                                "*",
-                                SearchOption.TopDirectoryOnly)
-                            .Where(IsCandidate)
-                            .OrderBy(
-                                x => Path.GetFileName(x),
-                                StringComparer.OrdinalIgnoreCase)
-                            .Take(8)
-                            .ToList();
+                    var result = Directory
+                        .EnumerateFiles(
+                            path,
+                            "*",
+                            SearchOption.TopDirectoryOnly)
+                        .Where(IsCandidate)
+                        .OrderBy(
+                            x => Path.GetFileName(x),
+                            StringComparer.OrdinalIgnoreCase)
+                        .Take(4)
+                        .ToList();
 
-                        return (IReadOnlyList<string>)result;
-                    }
-                    catch (UnauthorizedAccessException)
-                    {
-                        return Array.Empty<string>();
-                    }
-                    catch (DirectoryNotFoundException)
-                    {
-                        return Array.Empty<string>();
-                    }
-                    catch (IOException)
-                    {
-                        return Array.Empty<string>();
-                    }
-                },
-                token);
+                    return (
+                        Candidates: (IReadOnlyList<string>)result,
+                        Success: true);
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    return (
+                        Candidates: (IReadOnlyList<string>)Array.Empty<string>(),
+                        Success: false);
+                }
+                catch (DirectoryNotFoundException)
+                {
+                    return (
+                        Candidates: (IReadOnlyList<string>)Array.Empty<string>(),
+                        Success: false);
+                }
+                catch (IOException)
+                {
+                    return (
+                        Candidates: (IReadOnlyList<string>)Array.Empty<string>(),
+                        Success: false);
+                }
+                catch (System.Security.SecurityException)
+                {
+                    return (
+                        Candidates: (IReadOnlyList<string>)Array.Empty<string>(),
+                        Success: false);
+                }
+            }, token);
+
+            token.ThrowIfCancellationRequested();
+
+            if (!searchResult.Success)
+                return Array.Empty<string>();
+
+            if (searchResult.Candidates.Count > 0)
+            {
+                _negativeCache.TryRemove(cachePath, out _);
+                return searchResult.Candidates;
+            }
+
+            // Успешная проверка: подходящих файлов нет.
+            _negativeCache[cachePath] =
+                Stopwatch.GetTimestamp() + NegativeCacheTtl;
+
+            CleanupNegativeCache();
+
+            return Array.Empty<string>();
+        }
+
+        private void CleanupNegativeCache()
+        {
+            if (_negativeCache.Count <= NegativeCacheMaxEntries)
+                return;
+
+            var now = Stopwatch.GetTimestamp();
+
+            // Сначала удаляем просроченные записи.
+            foreach (var entry in _negativeCache)
+            {
+                if (now >= entry.Value)
+                    _negativeCache.TryRemove(entry.Key, out _);
+            }
+
+            // Если лимит всё ещё превышен — освобождаем место.
+            while (_negativeCache.Count > NegativeCacheMaxEntries)
+            {
+                var entry = _negativeCache.FirstOrDefault();
+
+                if (entry.Key is null)
+                    break;
+
+                _negativeCache.TryRemove(entry.Key, out _);
+            }
         }
 
         private static bool IsCandidate(string path)
         {
-            return PreviewExtensions.Contains(
-                Path.GetExtension(path));
+            return PreviewExtensions.Contains(Path.GetExtension(path));
         }
     }
 }

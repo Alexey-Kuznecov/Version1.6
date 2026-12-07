@@ -1,5 +1,6 @@
 ﻿
 using System.Buffers.Binary;
+using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
@@ -49,37 +50,51 @@ namespace UnityCommander.WPF.Images
                 path = GetFilePath(key);
 
                 if (!File.Exists(path))
+                {
+                    //Debug.WriteLine($"[ThumbnailCache] MISS: {path}");
                     return null;
+                }
 
-                byte[] data = await File.ReadAllBytesAsync(
-                    path,
-                    token);
+                byte[] data = await File.ReadAllBytesAsync(path, token);
 
                 if (data.Length < 16)
+                {
+                    //Debug.WriteLine($"[ThumbnailCache] INVALID SIZE: {data.Length}");
                     return null;
+                }
 
                 if (!data.AsSpan(0, 4).SequenceEqual(Magic))
+                {
+                    //Debug.WriteLine("[ThumbnailCache] INVALID MAGIC");
                     return null;
+                }
 
-                int version = BinaryPrimitives.ReadInt32LittleEndian(
-                    data.AsSpan(4, 4));
+                int version = BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(4, 4));
 
                 if (version != Version)
+                {
+                    //Debug.WriteLine($"[ThumbnailCache] INVALID VERSION: {version}");
                     return null;
+                }
 
-                int width = BinaryPrimitives.ReadInt32LittleEndian(
-                    data.AsSpan(8, 4));
-
-                int height = BinaryPrimitives.ReadInt32LittleEndian(
-                    data.AsSpan(12, 4));
+                int width = BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(8, 4));
+                int height = BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(12, 4));
 
                 if (width <= 0 || height <= 0)
+                {
+                    //Debug.WriteLine($"[ThumbnailCache] INVALID DIMENSIONS: {width}x{height}");
                     return null;
+                }
 
                 var png = data[16..];
 
                 if (png.Length == 0)
+                {
+                    //Debug.WriteLine("[ThumbnailCache] EMPTY PNG");
                     return null;
+                }
+
+                //Debug.WriteLine($"[ThumbnailCache] HIT: {width}x{height}, {png.Length} bytes");
 
                 return new ThumbnailResult(
                     png,

@@ -65,6 +65,11 @@ namespace UnityCommander.Common.Panels
                 foreach (var handler in _pathChangedHandlers)
                     current.CurrentPathChanged += handler;
             }
+
+            var path = current?.CurrentPath ?? string.Empty;
+
+            foreach (var handler in _pathChangedHandlers.ToArray())
+                handler(path);
         }
     }
 }
